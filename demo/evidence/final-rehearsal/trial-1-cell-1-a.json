@@ -1,0 +1,21 @@
+{
+  "run_id": "trial-1-cell-1",
+  "worker_id": "a",
+  "provider": "stub",
+  "start_unix_ms": 1797057889559,
+  "warmup_seconds": 2,
+  "steady_seconds": 6,
+  "seed": 42,
+  "offered_per_second": 12,
+  "deadline_ms": 2500,
+  "max_in_flight": 128,
+  "prompt_bytes": 32,
+  "max_tokens": 16,
+  "targets": [
+    {
+      "base_url": "http://127.0.0.1:59555",
+      "token_env": "DEMO_JWT",
+      "weight": 1
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "environment": "DynamoDB Local and separate network stub",
+  "baseline": {
+    "b_offered": 96,
+    "b_completed": 85,
+    "b_rejected": 11,
+    "b_transport_failures": 0,
+    "b_latency_p95_ms": 762,
+    "b_driver_p95_ms": 8,
+    "a_rejected": 0,
+    "a_rejected_by_code": {},
+    "b_queue_p95_ms": 118.28245799999999,
+    "b_admission_p95_ms": 268.47725,
+    "b_provider_p95_ms": 56.011625
+  },
+  "burst": {
+    "b_offered": 96,
+    "b_completed": 85,
+    "b_rejected": 11,
+    "b_transport_failures": 0,
+    "b_latency_p95_ms": 760,
+    "b_driver_p95_ms": 5,
+    "a_rejected": 547,
+    "a_rejected_by_code": {
+      "concurrency_limited": 241,
+      "tenant_rate": 306
+    },
+    "b_queue_p95_ms": 129.37,
+    "b_admission_p95_ms": 405.118417,
+    "b_provider_p95_ms": 69.437
+  },
+  "b_offered_per_second": 12,
+  "a_burst_per_second": 65,
+  "generator_calibrated": true,
+  "b_p95_delta": -0.002624671916010457,
+  "b_goodput_retained": 1.0,
+  "target_met": true,
+  "thresholds": {
+    "b_p95_delta_max": 0.2,
+    "b_goodput_retained_min": 0.99,
+    "b_driver_p95_ms_max": 20
+  },
+  "component_p95_delta_ms": {
+    "queue": 11.087542000000013,
+    "admission": 136.641167,
+    "provider": 13.425374999999995,
+    "driver": -3
+  },
+  "explanation_if_missed": null
+}

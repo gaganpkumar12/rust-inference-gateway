@@ -1,0 +1,42 @@
+python3 demo/interview.py spotlight --step
+
+1. Before the call
+  Ledger                 60 available | 0 held | 0 settled | 0 overage
+  Slots                  0/2 active
+
+2. Timeout and gateway killed
+  http                   202
+  failed pid             58050
+  request id             e60bd940c52360c8320f506de58c4d48bfb813209dfaf44fa3f2075f1f790855
+  attempt id             c00d1329-1781-4374-9aac-41dba1df94f8
+  phase                  ambiguous
+  quote                  36
+  provider sends         1
+  Ledger                 24 available | 36 held | 0 settled | 0 overage
+  Slots                  1/2 active
+
+3. Same key stays pending and new work is denied
+  same key http          202
+  fresh key http         429
+  reason                 budget_denied
+  fresh quote            31
+  provider sends         1
+  Ledger                 24 available | 36 held | 0 settled | 0 overage
+  Slots                  1/2 active
+
+4. Late usage settled once
+  http                   200
+  canonical attempt      c00d1329-1781-4374-9aac-41dba1df94f8
+  result                 stub-4a08eb33352c
+  actual charge          28
+  released credits       8
+  identical evidence replays 2
+  provider sends         1
+  Ledger                 32 available | 0 held | 28 settled | 0 overage
+  Slots                  0/2 active
+
+5. Previously denied request succeeds
+  http                   200
+  provider sends         2
+  Ledger                 7 available | 0 held | 53 settled | 0 overage
+  Slots                  0/2 active

@@ -1,0 +1,16 @@
+{
+  "cells": {
+    "cell-a": "cell-a-routing.example.json",
+    "cell-b": "cell-b-routing.example.json"
+  },
+  "ceilings": {
+    "a": {
+      "budget_units": 1000,
+      "slots": 2
+    },
+    "b": {
+      "budget_units": 100000,
+      "slots": 4
+    }
+  }
+}

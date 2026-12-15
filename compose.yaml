@@ -1,0 +1,71 @@
+x-app: &app
+  image: local/rust-inference-gateway:dev
+  build: .
+x-config: &config
+  LOCAL_MODE: "1"
+  AWS_REGION: us-east-1
+  AWS_EC2_METADATA_DISABLED: "true"
+  DYNAMODB_ENDPOINT: http://dynamodb:8000
+  TABLE_NAME: gateway-local
+  PRICE_CARD: /config/local-price.json
+  ROUTING_FILE: /config/local-routing.json
+  PROVIDER: stub
+  STUB_URL: http://stub:8081
+  STUB_TOKEN: local-development-token-00000000
+  JWT_ISSUER: https://local-gateway-test.invalid
+  JWT_AUDIENCE: gateway
+  JWKS_URL: http://issuer:8090/jwks
+  PROVIDER_TIMEOUT_MS: "1000"
+
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.1.0
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/data"]
+    user: "0:0"
+    volumes: ["ledger:/data"]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  issuer:
+    build:
+      context: .
+      dockerfile: fixtures/Dockerfile.issuer
+    ports: ["127.0.0.1:8090:8090"]
+  stub:
+    <<: *app
+    command: ["stub"]
+    environment:
+      <<: *config
+      STUB_JOURNAL: /journal
+      STUB_SCRIPT: "1"
+      LISTEN: 0.0.0.0:8081
+    volumes: ["journal:/journal"]
+  init:
+    <<: *app
+    command: ["init-local"]
+    environment: *config
+    depends_on:
+      dynamodb: {condition: service_healthy}
+  gateway:
+    <<: *app
+    environment:
+      <<: *config
+      LISTEN: 0.0.0.0:8080
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      init: {condition: service_completed_successfully}
+      issuer: {condition: service_started}
+      stub: {condition: service_started}
+  reconciler:
+    <<: *app
+    command: ["reconciler"]
+    environment: *config
+    depends_on:
+      init: {condition: service_completed_successfully}
+      stub: {condition: service_started}
+volumes:
+  ledger:
+  journal:

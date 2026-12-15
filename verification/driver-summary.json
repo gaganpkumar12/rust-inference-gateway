@@ -1,0 +1,9 @@
+{
+  "offered": 60,
+  "steady_offered": 48,
+  "status_counts": {
+    "200": 60
+  },
+  "unique_durable_verified": 60,
+  "max_driver_lag_ms": 3
+}

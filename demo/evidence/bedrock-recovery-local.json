@@ -1,0 +1,38 @@
+{
+  "environment": "DynamoDB Local and signed loopback Bedrock/CloudWatch fixtures",
+  "bedrock_contacted": false,
+  "timeout_http": 202,
+  "gateway_pids": [
+    85692,
+    85733
+  ],
+  "manual_evidence_http": 403,
+  "wrong_role_preserved_hold_and_slot": true,
+  "request_id": "2d7babfb2ef37b9f7660098518efa4fdf237d46798452a8d74015e82a9646060",
+  "attempt_id": "63a53cb2-9896-42dc-8a55-68c4d48c5d71",
+  "provider_request_id": "local-bedrock-invocation-1",
+  "canonical_attempt_id": "63a53cb2-9896-42dc-8a55-68c4d48c5d71",
+  "provider_invocations": 1,
+  "final_charge_units": 16,
+  "before": {
+    "available": 1000,
+    "held": 0,
+    "settled": 0,
+    "overage": 0
+  },
+  "after_restart": {
+    "available": 972,
+    "held": 28,
+    "settled": 0,
+    "overage": 0
+  },
+  "after_automatic_recovery": {
+    "available": 984,
+    "held": 0,
+    "settled": 16,
+    "overage": 0
+  },
+  "slots_after_restart": 1,
+  "slots_after_recovery": 0,
+  "duplicate_terminal_receipts": 2
+}

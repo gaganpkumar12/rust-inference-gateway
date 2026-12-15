@@ -1,0 +1,16 @@
+{
+  "version": "stub-v1",
+  "model": "deterministic-text",
+  "region": "us-east-1",
+  "provenance": "Synthetic units for deterministic tests",
+  "activates_at": 0,
+  "expires_at": 4102444800,
+  "quote_ttl_seconds": 20,
+  "max_input_tokens": 2048,
+  "max_output_tokens": 256,
+  "price": {
+    "input": {"units": 1, "per_tokens": 1},
+    "output": {"units": 2, "per_tokens": 1},
+    "quantum": 1
+  }
+}

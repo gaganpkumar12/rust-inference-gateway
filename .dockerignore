@@ -1,0 +1,6 @@
+target/
+.local/
+evidence/
+infra/.terraform/
+.git/
+.env

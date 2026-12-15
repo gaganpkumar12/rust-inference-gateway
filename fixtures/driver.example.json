@@ -1,0 +1,18 @@
+{
+  "run_id": "cell-demo-01",
+  "worker_id": "worker-01",
+  "seed": 90210,
+  "provider": "stub",
+  "start_unix_ms": 0,
+  "warmup_seconds": 10,
+  "steady_seconds": 60,
+  "offered_per_second": 30,
+  "deadline_ms": 100,
+  "max_in_flight": 64,
+  "prompt_bytes": 64,
+  "max_tokens": 16,
+  "targets": [
+    {"base_url": "http://127.0.0.1:8080", "token_env": "GATEWAY_JWT_A", "weight": 1},
+    {"base_url": "http://127.0.0.1:8080", "token_env": "GATEWAY_JWT_B", "weight": 1}
+  ]
+}

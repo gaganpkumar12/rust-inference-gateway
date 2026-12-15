@@ -1,0 +1,80 @@
+{
+  "timestamp_utc": "2026-12-12T06:45:16.731467+00:00",
+  "host": {
+    "os": "Darwin",
+    "cpu": "arm64"
+  },
+  "scope": "One host, debug binaries, DynamoDB Local. Two-cell trials use separate tables, gateways, and provider journals.",
+  "per_tenant_offered_per_s": 12,
+  "steady_seconds": 6,
+  "warmup_seconds": 2,
+  "workers_per_cell": 1,
+  "stub_delay_ms": 180,
+  "lanes_per_tenant": 4,
+  "budget_units_per_tenant": 1000000,
+  "slots_per_tenant": 8,
+  "deadline_ms": 2500,
+  "trial_order": [
+    1,
+    2
+  ],
+  "trials": [
+    {
+      "trial": "trial-1-cell-1",
+      "cells": 1,
+      "offered": 144,
+      "status_counts": {
+        "429": 122,
+        "200": 22
+      },
+      "rejections_by_reason": {
+        "queue_timeout": 122
+      },
+      "qualified": 22,
+      "verified_completions_per_s": 3.6666666666666665,
+      "completion_p95_ms": 458,
+      "generator_p95_ms": {
+        "a": 3,
+        "b": 5
+      },
+      "generator_calibrated": true,
+      "receipts_including_warmup": 29,
+      "settled_units_including_warmup": 928,
+      "per_tenant_qualified": {
+        "a": 22,
+        "b": 0
+      }
+    },
+    {
+      "trial": "trial-2-cell-2",
+      "cells": 2,
+      "offered": 144,
+      "status_counts": {
+        "429": 98,
+        "200": 46
+      },
+      "rejections_by_reason": {
+        "queue_timeout": 98
+      },
+      "qualified": 46,
+      "verified_completions_per_s": 7.666666666666667,
+      "completion_p95_ms": 441,
+      "generator_p95_ms": {
+        "a": 4,
+        "b": 3
+      },
+      "generator_calibrated": true,
+      "receipts_including_warmup": 62,
+      "settled_units_including_warmup": 1984,
+      "per_tenant_qualified": {
+        "a": 23,
+        "b": 23
+      }
+    }
+  ],
+  "median_verified_completions_per_s": {
+    "1": 3.6666666666666665,
+    "2": 7.666666666666667
+  },
+  "observed_ratio_if_calibrated": 2.091
+}

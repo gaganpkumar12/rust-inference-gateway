@@ -1,0 +1,23 @@
+{
+  "operator_tenant": "operations",
+  "shared_workers": 12,
+  "reserved_workers": 4,
+  "shared_queue": 32,
+  "tenants": {
+    "b": {
+      "weight": 1,
+      "queue_limit": 16,
+      "max_active": 4,
+      "reserved": true,
+      "rate_per_second": 90,
+      "rate_burst": 20,
+      "lanes": [
+        {
+          "generation": 1,
+          "budget_units": 100000,
+          "slots": 4
+        }
+      ]
+    }
+  }
+}

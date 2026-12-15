@@ -1,0 +1,76 @@
+# Show the gateway in a backend interview
+
+**Open with the failure.** “I built an inference gateway that protects a tenant’s budget even when the model provider times out and the gateway crashes. I’ll kill the worker while a charge is unresolved, then show what the replacement knows from the ledger.”
+
+Screen-share one terminal at a readable font size. Budget about seven minutes. Run the scale benchmark before the interview and keep its report open for the comparison. Launch it on screen only if the interviewer wants to watch the measurement.
+
+## Rehearse once before the call
+
+From the project root, with the pinned Rust toolchain, Python, OpenSSL and Docker Compose:
+
+```sh
+docker compose up -d --wait dynamodb
+make build
+make interview
+make interview-burst
+make interview-scale
+```
+
+An existing DynamoDB Local instance also works. Set `DYNAMODB_ENDPOINT` to its loopback URL. If you built elsewhere, set `CARGO_TARGET_DIR` to your build directory. Each run starts its own fixture issuer, gateway processes and provider stub. It creates fresh test tables and prints newly observed IDs and ledger values.
+
+During the call, use `make interview` and `make interview-burst`. Point to the invariant `available + held + settled = 60` throughout the first demo. Enter advances each checkpoint. Both commands can also run without pauses via `python3 demo/interview.py spotlight` or `python3 demo/interview.py burst`.
+
+For a live benchmark repeat, use a fresh output directory:
+
+```sh
+STUB_DELAY_MS=180 python3 demo/scale.py --total-workers 2 --quick --out evidence/interview-live
+```
+
+The Make target holds the total at two gateway workers and one provider stub in both topologies. The one-cell layout gets both workers. The two-cell layout gets one worker per cell. Both use the same fixed 180 ms stub delay. To rerun into a fresh directory:
+
+```sh
+make interview-scale OUT=evidence/interview-constrained
+```
+
+The full comparison alternates **1, 2, 2, 1** cells. The quick version runs one pair. Simulator delays, provider receipt files and real gateway responses come from active local processes. The terminal captures are the fallback if screen-sharing or the local runtime fails.
+
+## Seven-minute screen-share
+
+| Time | Action | What to point out |
+| --- | --- | --- |
+| 0:00–0:40 | Say the opening line. Show the 60-credit, two-slot tenant. | Quote, physical attempt and logical request are separate concepts. |
+| 0:40–2:30 | Run the timeout and process kill in `make interview`. | The request gets HTTP 202. The dead PID is shown. The surviving gateway sees the same attempt with **36 held, 24 available**. |
+| 2:30–3:20 | Retry the exact key, then try a fresh request that needs 31 credits. | The replay stays pending. The fresh request gets `429 budget_denied` even with a free slot. The provider journal still has one send. |
+| 3:20–4:15 | Start the reconciler and replay the same evidence twice. | Actual usage settles **28**. The tenant gets **8** credits back. The same key returns the canonical result, and the previously denied request can now run. |
+| 4:15–5:10 | Run `make interview-burst`. | **100 distinct requests across two real gateway processes** produce **two** durable attempts, **two** provider receipts and **98** rejections. |
+| 5:10–7:00 | Open the measured scale report and explain where you would look next. | Compare verified completions/sec, completion p95, rejection counts and generator lag at the same offered load. Completion p95 covers completed calls, so read it alongside the rejection count. Connect every HTTP 200 to its charged attempt and the independent provider journal. |
+
+For a deeper recovery demo, use `make bedrock-recovery-local`. It exercises the Bedrock adapter and automatic evidence intake with loopback AWS fixtures. See the [recovery runbook](../runbooks/bedrock-recovery.md).
+
+If they ask to see the code, open [reservation and dispatch](../src/budget/store.rs), [DynamoDB conditional writes](../src/budget/dynamo.rs), or [the reconciliation sweep](../src/reconcile.rs). Follow the same attempt ID through the HTTP output, the durable attempt, and the stub receipt.
+
+Close with the engineering choice: “The hard invariant lives with the durable reservation. Each physical attempt has a budget owner. I scale by giving each tenant one home cell and allocating disjoint credit and slot grants within it.”
+
+## Explain the scalability evidence
+
+Open the [measured results](evidence/README.md), then use the limits below to explain what each measurement supports.
+
+- **Replica safety.** The contention demo tests two gateway processes sharing the same ledger and racing for the same two slots.
+- **Scale-out at a controlled load.** The cell comparison uses two tenants with the same budgets, slot grants, prompt size, seeds, offered rates and measurement windows in both topologies. One cell hosts both tenants. Two cells give each tenant a separate gateway and table. Both layouts share the same total worker capacity and each trial has one stub and one provider journal. The benchmark verifies HTTP successes against durable attempt IDs and checks total settled credits against physical sends after drain.
+- **Isolation under load.** The existing [noisy-neighbor experiment](../verification/README.md) measured 85 of 96 Tenant B completions both alone and with Tenant A’s burst. Its local p95 was 762 ms and 760 ms. Those numbers support relative isolation in that test and put the absolute latency gap on screen.
+- **Fleet qualification.** The cell comparison shares one host and one DynamoDB Local process. It measures a laptop-sized workload with a stub. To qualify a cloud target, repeat on separate load generators against real AWS cells, compare 1, 2 and 4 cells under a fixed acceptance deadline, then ramp per-cell load. Repeat with hot-tenant skew and cell loss. Report verified goodput, tail latency, rejections, generator lag, cost and reconciliation drift. The [AWS and capacity runbook](../runbooks/aws-and-scale.md) describes the longer campaign.
+
+If the two-cell throughput is similar to the one-cell result, say so. The offered rate can cap the result. If p95 degrades or a generator falls behind, show it and explain which component you would measure next. The code’s topology and the observed performance are two useful interview topics.
+
+## Questions to be ready for
+
+| Interviewer asks | Answer |
+| --- | --- |
+| Why hold credits after a timeout? | A timeout leaves the upstream outcome unknown. Releasing credits immediately can let the next request spend money that the first attempt already consumed. A correlated usage record settles the amount. |
+| What happens if the provider finishes and the gateway dies? | The gateway reserved before dispatch. Another process can recover the existing attempt and reconcile late evidence. A repeated idempotency key reuses the logical request. |
+| What guarantee are you making? | One dispatch per funded attempt and one canonical result per logical request. An explicit retry creates a separately funded attempt. Both attempts can legitimately incur a provider bill. |
+| What if the provider reports more than the quote? | The gateway records the observed usage and overage, then fences that model from new work until an operator corrects the price card. |
+| What could bottleneck at scale? | A hot tenant lane, DynamoDB transaction conflicts or throttling, provider limits, and shared resources in the load generator. Trace the admission, provider and settlement stages separately. |
+| How would you handle a tenant larger than one cell? | Give that tenant disjoint credit and slot grants with explicit ownership. Transfer grants only after the old owner is fenced or reconciled. Measure the capacity lost to unused grants and routing skew. |
+
+Portfolio line: **Built and failure-tested a Rust inference gateway with durable budget reservations, provider receipt reconciliation and tenant isolation. Verified two funded attempts from 100 concurrent requests across two replicas, then measured one-cell versus two-cell goodput with equal worker and provider capacity.**

@@ -1,0 +1,24 @@
+{
+  "provider": "stub",
+  "target_per_second": 1000000,
+  "p99_ms": 100,
+  "deadline_ms": 100,
+  "max_generator_lag_ms": 10,
+  "approved_spend": 0,
+  "forecast_spend": 0,
+  "steady_runs": [],
+  "soak": {
+    "steady_start_unix_ms": 0,
+    "steady_seconds": 7200,
+    "offered_per_second": 1200000,
+    "warmup_seconds": 600,
+    "backlog_start": 0,
+    "backlog_end": 0,
+    "unresolved_start": 0,
+    "unresolved_end": 0,
+    "ledger": ["cell-01-export.jsonl.gz", "cell-02-export.jsonl.gz"],
+    "journals": ["cell-01-receipts.txt", "cell-02-receipts.txt"],
+    "samples": ["driver-01.jsonl", "driver-02.jsonl"],
+    "ceilings": {}
+  }
+}

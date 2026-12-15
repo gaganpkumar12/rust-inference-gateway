@@ -1,0 +1,16 @@
+test_breach_records_real_overage_and_fences_the_model (__main__.GatewayTests) ... ok
+test_cancelled_reservation_and_client_disconnect (__main__.GatewayTests) ... ok
+test_killed_after_provider_result_before_settlement (__main__.GatewayTests) ... ok
+test_lane_epoch_rejects_stale_reserve_but_allows_old_settle (__main__.GatewayTests) ... ok
+test_lost_reserve_response_reloads_the_same_attempt (__main__.GatewayTests) ... ok
+test_reserve_concurrent_replicas_admit_only_two (__main__.GatewayTests) ... ok
+test_retry_can_bill_twice_but_canonical_response_is_single (__main__.GatewayTests) ... ok
+test_rotating_jwks_and_tenant_denials_do_not_dispatch (__main__.GatewayTests) ... ok
+test_timeout_after_charge_retains_and_later_settles_hold (__main__.GatewayTests) ... ok
+test_uncertain_dispatch_is_never_reissued (__main__.GatewayTests) ... ok
+test_zero_charge_and_independent_execution_evidence (__main__.GatewayTests) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 52.563s
+
+OK

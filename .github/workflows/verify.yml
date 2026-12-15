@@ -1,0 +1,41 @@
+name: Verify gateway
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:3.1.0
+        ports: ["8000:8000"]
+    env:
+      DYNAMODB_ENDPOINT: http://127.0.0.1:8000
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: rustup show
+      - run: |
+          for i in $(seq 1 60); do
+            if curl -s --max-time 1 "$DYNAMODB_ENDPOINT" >/dev/null; then break; fi
+            if test "$i" = 60; then exit 1; fi
+            sleep 1
+          done
+      - run: make verify
+      - run: cargo check --locked --all-features
+      - run: make demo-budget-burst
+      - run: make bedrock-recovery-local
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-fairness
+          path: |
+            evidence/local-fairness.json
+            evidence/bedrock-recovery-local.json
+      - run: cargo install cargo-audit --locked
+      - run: cargo audit

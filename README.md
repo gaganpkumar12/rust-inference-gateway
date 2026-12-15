@@ -1,0 +1,73 @@
+# Rust inference gateway
+
+A student project that enforces tenant budget and physical-call concurrency across gateway replicas. Its normal local path uses Axum, a separate network provider, and the same DynamoDB transactions used by the AWS deployment. The Nova Micro adapter and the CloudWatch invocation evidence reader are enabled by the separate `live-bedrock` build feature.
+
+## Run locally
+
+Install Docker with Compose. From this directory:
+
+```sh
+make up
+TOKEN=$(curl -fsS http://127.0.0.1:8090/token/a | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+curl -fsS http://127.0.0.1:8080/v1/inference \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Idempotency-Key: student-demo-1' \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"Hello from the gateway","max_tokens":16}'
+```
+
+Repeat the request to retrieve the same canonical result. Change the prompt under the same key to see the conflict. Use a fresh key with `"prompt":"late demo"` to get a `202`. Poll the returned `status_url` with the same token. After the separate reconciler records the provider evidence, repeat the original POST to get its result. `make down` stops the Compose services and preserves the local ledger and provider journal volumes.
+
+Compose includes a fixture-only issuer and a scripted stub on a private Compose network. The issuer's token route is bound to loopback on the host. Use a real identity provider and separate secrets on AWS.
+
+## Show it in an interview
+
+The [live demo guide](demo/README.md) walks through a gateway crash with an unresolved provider charge, a 100-request race across two replicas, and a measured one-cell versus two-cell run.
+
+## Verify
+
+Use the pinned Rust toolchain, Python 3.10 or later, OpenSSL and a DynamoDB Local endpoint. `docker compose up -d dynamodb` is enough to run the tests because the harness starts its own test issuer, provider, and gateway replicas. If you run DynamoDB Local with Java, set `DYNAMODB_ENDPOINT` to its URL.
+
+| Command | What it checks |
+| --- | --- |
+| `make test-domain` | Worked 1,000-unit trace, UTC rollover, stale generations, checked price rounding, and 100 seeded independent histories |
+| `make test-http` | JWT claims, key rotation, tenant isolation, idempotency, input limits, cancellation, and continuation after a client disconnect |
+| `make test-races` | Two actual gateway processes racing 100 callers, a DynamoDB reserve response dropped after commit, and a generation handoff with an outstanding hold |
+| `make test-dispatch` | Uncertain dispatch acknowledgement, replacement workers, and competing canonical result assignments |
+| `make test-ambiguity` | Late, duplicate, absent, and mismatched evidence, independent slot and money release, and model fencing after an overage |
+| `make demo-budget-burst` | Fixed-rate tenant B with and without tenant A's contention, rejection counts, p95, goodput, and ledger checks |
+| `make drill-recovery` | Worker kill, retained commitments, and separate-process reconciliation |
+| `make bedrock-recovery-local` | Bedrock-style timeout, gateway restart, and automatic settlement through signed loopback provider and log fixtures |
+| `make verify-bundle` | Full local checks, measured fairness report, and Terraform static validation |
+
+The [verification report](verification/README.md) includes the acceptance test log and measured fairness run. The Docker service bindings are loopback-only. The Java test alternative can be launched with a dedicated working directory using `java -Djava.library.path=./DynamoDBLocal_lib -jar DynamoDBLocal.jar -sharedDb -dbPath .`.
+
+## Request lifecycle
+
+1. Validate an RS256 tenant JWT against the configured issuer, audience and rotating JWKS. Resolve a tenant-local request ID from the idempotency key.
+2. Apply a per-replica tenant rate limit and schedule work through bounded weighted queues. Reserved workers give the demo's tenant B a separate executor pool.
+3. Compute an immutable quote from the normalized input and the output cap. Commit the lane, request and attempt in one conditional transaction.
+4. Confirm dispatch authorization and invoke the provider once. A lost dispatch response leaves the attempt ambiguous. A retry requires explicit authorization, a new hold, and a new slot.
+5. Commit confirmed usage, slot disposition, and the winning canonical result. The reconciler independently checks outstanding attempts using a sharded deadline index.
+6. Keep uncertain money and execution quarantined independently. A usage contract breach records observed usage, reports any overage separately from funded spend, and fences the affected model across the cell. An operator can reopen on a corrected card and the old card is retired atomically.
+
+The request record stores bounded output text for exact replays. Status reads return safe metadata and the canonical attempt ID. Logs and traces carry internal IDs, timings and dispositions. The provider journal stores separate send receipts and terminal evidence.
+
+## API
+
+| Endpoint | Scope and input |
+| --- | --- |
+| `POST /v1/inference` | `inference:write`. Send `Idempotency-Key`, `prompt`, and `max_tokens`. |
+| `GET /v1/requests/{id}` | `inference:read`. The authenticated tenant supplies the request ID. |
+| `POST /v1/requests/{id}/retry` | `inference:retry`. Resend the original `prompt` and `max_tokens` with `previous_attempt` set to the latest attempted ID. At most three funded physical attempts share a logical request. |
+| `GET/PUT /v1/admin/tenants/{tenant}/lanes/{lane}` | `inference:admin` for the tenant or `inference:operator` for the configured operator tenant. PUT accepts `generation`, `budget_units`, `slots`, and optional `advance_generation`. |
+| `POST /v1/admin/tenants/{tenant}/attempts/{id}/{action}` | Admin or operator. Actions are `cancel`, `assume-maximum` with an audit reference, and stub-only `evidence` with the additional `inference:evidence` scope. The Bedrock reconciler reads the dedicated invocation log group. |
+| `POST /v1/admin/model/reopen` | Configured operator tenant with both `inference:operator` and `inference:evidence`. Send `triggering_attempt` and `audit_reference` from a gateway on the corrected price card. |
+
+A valid submission can return `200` with a canonical result, `202` with a status URL, `409` for idempotency or generation conflicts, `429` for capacity, or `503` for closed pricing or unavailable dependencies. Terminal upstream failures return `502`. Error envelopes contain stable codes.
+
+## Scale and deployment
+
+Each cell has its own ALB, Fargate services, table, IAM roles, ADOT sidecar and CloudWatch signals. Tenants have a static home cell. Within a cell, stable request hashing distributes requests across pre-funded lanes and the deadline index uses separately configurable shards. Per-tenant ceilings should be approved before deployment and verified across cell manifests. A hot tenant's maximum concurrency and spend are the sum of its disjoint lane grants.
+
+See [deployment and benchmark runbook](runbooks/aws-and-scale.md) for the optional AWS setup, quota checks, benchmark manifests, economics and promotion gates. See the [recovery runbook](runbooks/recovery.md) for operator procedures and the [Bedrock drill](runbooks/bedrock-recovery.md) for a live timeout and restart. The local report measures a laptop-sized lab. Live AWS quotas, model usage behavior, and the 1M/s and 5M/s targets require their own measured and authorized runs.

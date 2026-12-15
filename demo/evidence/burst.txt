@@ -1,0 +1,16 @@
+python3 demo/interview.py burst --step
+
+Ready for contention
+  requests               100
+  gateway processes      2
+  second pid             58163
+  Ledger                 1000 available | 0 held | 0 settled | 0 overage
+  Slots                  0/2 active
+
+Cross-replica invariant passed
+  funded                 2
+  denied                 98
+  provider sends         2
+  attempt ids            ['1b75814b-c121-4e11-947a-4faa38eed17d', 'e7fbba6e-069e-4279-b314-f47ee0fa7317']
+  Ledger                 928 available | 72 held | 0 settled | 0 overage
+  Slots                  2/2 active
