@@ -437,3 +437,150 @@ async fn cold_borrower_yields_even_if_it_queued_first() {
     held.await.unwrap();
     scheduler.drain().await;
 }
+
+fn tier_fixture(n: usize) -> rust_inference_gateway::config::Routing {
+    let json = match n {
+        5 => include_str!("../fixtures/weighted-5.json"),
+        10 => include_str!("../fixtures/weighted-10.json"),
+        _ => unreachable!(),
+    };
+    let route: rust_inference_gateway::config::Routing = serde_json::from_str(json).unwrap();
+    route.validate().unwrap();
+    assert!(route.elastic_borrowing);
+    route
+}
+
+#[test]
+fn weighted_rejects_overcommitted_or_incompatible_layouts() {
+    let route = tier_fixture(5);
+    for case in 0..6 {
+        let mut tenants = route.capacity();
+        let mut workers = route.shared_workers;
+        let mut queue = route.shared_queue;
+        match case {
+            0 => workers -= 1,
+            1 => queue -= 1,
+            2 => tenants[4].max_active = 2,
+            3 => tenants[0].reserved = true,
+            4 => tenants[0].weight = 0,
+            _ => tenants[0].tenant = tenants[1].tenant.clone(),
+        }
+        assert!(Scheduler::weighted_elastic(tenants, workers, queue, true).is_err());
+    }
+}
+
+#[tokio::test]
+async fn saturated_tiers_receive_exact_weighted_concurrency_in_both_orders() {
+    for n in [5, 10] {
+        for reverse in [false, true] {
+            let route = tier_fixture(n);
+            let s = Scheduler::weighted_elastic(
+                route.capacity(),
+                route.shared_workers,
+                route.shared_queue,
+                true,
+            )
+            .unwrap();
+            let (tx, mut rx) = mpsc::unbounded_channel();
+            let gate = Arc::new(Semaphore::new(0));
+            let names = route.tenants.keys().collect::<Vec<_>>();
+            let mut jobs = vec![];
+            for j in 0..n {
+                let i = if reverse { n - 1 - j } else { j };
+                for _ in 0..6 {
+                    let tx = tx.clone();
+                    let gate = gate.clone();
+                    jobs.push(
+                        enqueue(s.run(names[i], LONG, async move {
+                            tx.send(i).unwrap();
+                            gate.acquire().await.unwrap().forget();
+                        }))
+                        .await,
+                    );
+                }
+            }
+            let mut counts = vec![0; n];
+            for _ in 0..route.shared_workers {
+                let i = tokio::time::timeout(LONG, rx.recv())
+                    .await
+                    .unwrap()
+                    .unwrap();
+                counts[i] += 1;
+            }
+            let expected = route
+                .tenants
+                .values()
+                .map(|t| usize::from(t.weight))
+                .collect::<Vec<_>>();
+            assert_eq!(counts, expected);
+            assert!(rx.try_recv().is_err());
+            gate.add_permits(jobs.len());
+            for job in jobs {
+                job.await.unwrap();
+            }
+            tokio::time::timeout(LONG, s.drain()).await.unwrap();
+        }
+    }
+}
+
+#[tokio::test]
+async fn full_borrower_preserves_every_first_slot_then_yields_to_returning_enterprise() {
+    for n in [5, 10] {
+        let route = tier_fixture(n);
+        let s = Scheduler::weighted_elastic(
+            route.capacity(),
+            route.shared_workers,
+            route.shared_queue,
+            true,
+        )
+        .unwrap();
+        let names = route.tenants.keys().collect::<Vec<_>>();
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let gate = Arc::new(Semaphore::new(0));
+        let work = |i: usize| {
+            let gate = gate.clone();
+            let tx = tx.clone();
+            async move {
+                tx.send(i).unwrap();
+                gate.acquire().await.unwrap().forget();
+            }
+        };
+        let mut jobs = vec![];
+        for _ in 0..12 {
+            jobs.push(enqueue(s.run(names[0], LONG, work(0))).await);
+        }
+        for _ in 0..=route.shared_workers - n {
+            assert_eq!(
+                tokio::time::timeout(LONG, rx.recv()).await.unwrap(),
+                Some(0)
+            );
+        }
+        assert!(rx.try_recv().is_err());
+        for (i, name) in names.iter().enumerate().skip(1) {
+            jobs.push(enqueue(s.run(name, LONG, work(i))).await);
+            assert_eq!(
+                tokio::time::timeout(LONG, rx.recv()).await.unwrap(),
+                Some(i)
+            );
+        }
+        let stale = enqueue(s.run(names[4], Duration::ZERO, work(999))).await;
+        let cancelled = enqueue(s.run(names[4], LONG, work(998))).await;
+        drop(cancelled);
+        jobs.push(enqueue(s.run(names[4], LONG, work(4))).await);
+        // FIFO semaphore release finishes a borrowed Basic job first.
+        gate.add_permits(1);
+        assert_eq!(
+            tokio::time::timeout(LONG, rx.recv()).await.unwrap(),
+            Some(4)
+        );
+        assert_eq!(stale.await, Err(QueueError::Expired));
+        gate.add_permits(jobs.len());
+        for job in jobs {
+            job.await.unwrap();
+        }
+        tokio::time::timeout(LONG, s.drain()).await.unwrap();
+        while let Ok(i) = rx.try_recv() {
+            assert!(i < n);
+        }
+    }
+}

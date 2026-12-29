@@ -59,6 +59,8 @@ def driver_rows(home, label, rates, seconds, directory, schedule, prefixes=None)
                 "prompt_bytes": 32, "max_tokens": 16,
                 "targets": [{"base_url": lab.gateway, "token_env": "DEMO_JWT", "weight": 1}],
             }
+            if "offers" in schedule:
+                config["offer_offsets_ms"] = schedule["offers"][tenant]
             if prefixes is not None:
                 config["prompt_prefixes"] = prefixes[tenant]
             path.write_text(json.dumps(config, indent=2) + "\n")
@@ -93,12 +95,13 @@ def verify_success(tenant, lab, row):
 
 def trial(cell_count, label, rate, seconds, directory, total_workers, schedule, *,
           cell_route=None, prefixes=None):
-    rates = rate if isinstance(rate, dict) else {t: rate for t in TENANTS}
+    tenants = tuple(cell_route["tenants"]) if cell_route else TENANTS
+    rates = rate if isinstance(rate, dict) else {t: rate for t in tenants}
     if cell_route is not None:
         check(cell_count == 1 and cell_route["shared_workers"] == total_workers
               and cell_route["reserved_workers"] == 0, "unexpected capacity")
     with ExitStack() as stack:
-        groups = [TENANTS] if cell_count == 1 else [(tenant,) for tenant in TENANTS]
+        groups = [tenants] if cell_count == 1 else [(tenant,) for tenant in tenants]
         cells = []
         workers_per_cell = total_workers // cell_count
         for group in groups:
@@ -117,10 +120,10 @@ def trial(cell_count, label, rate, seconds, directory, total_workers, schedule, 
             lab.process("reconciler")
 
         def drained_balances():
-            balances = {tenant: [lane(home[tenant], tenant, index) for index in range(LANES)] for tenant in TENANTS}
+            balances = {tenant: [lane(home[tenant], tenant, index) for index in range(LANES)] for tenant in tenants}
             snapshots = [balance for tenant_lanes in balances.values() for balance in tenant_lanes]
             if all(not balance["held"] and not balance["active_slots"] for balance in snapshots):
-                return {tenant: sum(balance["settled"] for balance in balances[tenant]) for tenant in TENANTS}
+                return {tenant: sum(balance["settled"] for balance in balances[tenant]) for tenant in tenants}
 
         balances = until(drained_balances, seconds=25)
         charged = {}
@@ -140,9 +143,10 @@ def trial(cell_count, label, rate, seconds, directory, total_workers, schedule, 
         check(units == len(sent) * CHARGE, "ledger charge disagrees with the count of physical provider invocations")
         proof = {
             "provider_receipts_and_ledger_totals": [{
-                "tenants": TENANTS, "physical_attempt_ids": sorted(sent), "settled_units": units,
+                "tenants": tenants, "physical_attempt_ids": sorted(sent), "settled_units": units,
             }],
             "charged_successes": charged,
+            "settled_by_tenant": balances,
         }
         if prefixes is not None:
             proof["provider_timings"] = {
@@ -156,7 +160,7 @@ def trial(cell_count, label, rate, seconds, directory, total_workers, schedule, 
                for tenant, samples in rows.items()}
         return {
             "schedule": schedule,
-            "tenant_audit": audit(rows, {t: json.loads((directory/f"{label}-{t}.json").read_text()) for t in TENANTS}, proof),
+            "tenant_audit": audit(rows, {t: json.loads((directory/f"{label}-{t}.json").read_text()) for t in tenants}, proof),
             "trial": label, "cells": cell_count, "workers_per_cell": workers_per_cell, "offered": len(steady), "status_counts": dict(Counter(row["status"] for row in steady)),
             "rejections_by_reason": dict(Counter(row.get("error") or "unspecified" for row in steady if row["status"] == 429)),
             "qualified": len(qualified), "verified_completions_per_s": len(qualified) / seconds,

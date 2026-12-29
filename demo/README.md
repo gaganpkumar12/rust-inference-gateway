@@ -115,3 +115,7 @@ Open the [request timeline](evidence/skew/comparison.html) and expand the two sp
 ## Demonstrate elastic borrowing
 
 Open the [three-policy view](evidence/elastic/comparison.html). Compare the green smaller-tenant bars first, then the total answers. Explain why 110 recorded loans and 48 incremental timely answers measure different things. In the [scheduler regression](../tests/scheduler.rs), an unexpected return can expire while both workers are busy, and the next live peer request wins the first free slot. The [experiment notes](../verification/elastic.md) cover which workloads justify strict isolation.
+
+## Demonstrate weighted subscription tiers
+
+Open [the burst report](evidence/tiers/comparison.html) and expand the ten-tenant schedule for seed 829. Follow the traffic peaks for sustained Pro demand and the intermittent Enterprise tenant `t09`. Explain why shared mode can complete more total work but leave light tenants waiting. Show how the weighted scheduler protects a first slot and how an extra slot already on loan can delay a returning customer. Use the [test design and results](../verification/tiers.md) for the assumptions behind the figures.

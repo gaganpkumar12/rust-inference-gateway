@@ -32,6 +32,14 @@ On the same 10× workload with two shared workers, the three-way comparison reco
 
 [Explore the results](demo/evidence/elastic/comparison.html) · [Read the policy and limitations](verification/elastic.md) · Run `make test-elastic` with Docker or `python3 demo/replay_elastic.py demo/evidence/elastic` offline.
 
+## Weighted elastic scheduling for 5 and 10 tenants
+
+The [five-tenant](fixtures/weighted-5.json) and [ten-tenant](fixtures/weighted-10.json) profiles give Basic, Pro and Enterprise weights of 1, 2 and 3. Each tenant keeps a first worker available while additional capacity can move between queues.
+
+Under seeded bursts, the gateway completed **263 vs 193** timely answers with five tenants and **521 vs 380** with ten compared with strict tier caps. Both modes served every light Basic request. Shared queues completed more total work but missed 15 of 72 light requests. The [results and limitations](verification/tiers.md) include a per-tenant regression and the cost of protecting first slots.
+
+[Explore the burst timelines](demo/evidence/tiers/comparison.html) · Run `make test-tiers` with Docker or verify offline with `python3 demo/replay_tiers.py demo/evidence/tiers`.
+
 ## Run locally
 
 Install Docker with Compose. From this directory:

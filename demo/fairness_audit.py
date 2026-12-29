@@ -31,7 +31,8 @@ def audit(rows, manifests, proof):
         require(len(set(ids)) == len(ids) and not sent.intersection(ids), "duplicate provider receipt")
         require(group["settled_units"] == 32 * len(ids), "provider total differs from ledger")
         sent.update(ids)
-    for tenant in ("a", "b"):
+    require(set(rows) == set(manifests) == set(proof["charged_successes"]), "tenant list drift")
+    for tenant in manifests:
         cfg, samples = manifests[tenant], rows[tenant]
         rate, warm, seconds = (cfg[k] for k in ("offered_per_second", "warmup_seconds", "steady_seconds"))
         require(cfg["worker_id"] == tenant and cfg["deadline_ms"] == 2500, "unexpected driver settings")
@@ -40,9 +41,14 @@ def audit(rows, manifests, proof):
         by_request = {c["request_id"]: c for c in charged}
         require(len(by_request) == len(charged), "duplicate charged request")
         steady, qualified = [], []
+        offsets = cfg.get("offer_offsets_ms")
+        if offsets is not None:
+            require(len(offsets) == len(samples) and offsets == sorted(set(offsets))
+                    and 0 <= offsets[0] <= offsets[-1] < (warm+seconds)*1000, "invalid offsets")
         for r in samples:
-            require(r["scheduled_unix_ms"] == cfg["start_unix_ms"] + r["ordinal"]*1000//rate
-                    and r["steady"] == (r["ordinal"] >= warm*rate), "offer schedule mismatch")
+            offset = offsets[r["ordinal"]] if offsets is not None else r["ordinal"]*1000//rate
+            require(r["scheduled_unix_ms"] == cfg["start_unix_ms"] + offset
+                    and r["steady"] == (offset >= warm*1000), "offer schedule mismatch")
             require(0 <= r["scheduling_lag_ms"] <= r["end_to_end_ms"], "invalid latency")
             if r["steady"]:
                 steady.append(r)

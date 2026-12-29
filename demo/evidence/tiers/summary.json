@@ -1,0 +1,1409 @@
+{
+  "sizes": {
+    "5": {
+      "shared": {
+        "offered": 600,
+        "timely": 328,
+        "light": {
+          "offered": 24,
+          "timely": 20
+        },
+        "light_worst_silence_ms": 2971,
+        "above_weight_starts_with_warmup": 260,
+        "tiers": {
+          "basic": {
+            "offered": 312,
+            "timely": 158
+          },
+          "pro": {
+            "offered": 96,
+            "timely": 53
+          },
+          "enterprise": {
+            "offered": 192,
+            "timely": 117
+          }
+        },
+        "passed": false,
+        "trials": [
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "hot",
+                "weight": 1,
+                "offered": 144,
+                "timely": 78,
+                "p95_ms": 758,
+                "max_misses": 11,
+                "silence_ms": 586,
+                "passed": true,
+                "above_weight_starts_with_warmup": 90
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 9,
+                "p95_ms": 561,
+                "max_misses": 2,
+                "silence_ms": 2971,
+                "passed": false,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 27,
+                "p95_ms": 763,
+                "max_misses": 4,
+                "silence_ms": 2711,
+                "passed": true,
+                "above_weight_starts_with_warmup": 24
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 32,
+                "p95_ms": 788,
+                "max_misses": 3,
+                "silence_ms": 3097,
+                "passed": true,
+                "above_weight_starts_with_warmup": 21
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "bursty",
+                "weight": 3,
+                "offered": 48,
+                "timely": 33,
+                "p95_ms": 834,
+                "max_misses": 3,
+                "silence_ms": 6274,
+                "passed": true,
+                "above_weight_starts_with_warmup": 17
+              }
+            },
+            "seed": 317,
+            "peak": 8,
+            "max_driver_p95_ms": 5,
+            "offered": 300,
+            "timely": 179,
+            "rejections": {
+              "queue_timeout": 121
+            },
+            "passed": false
+          },
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 18,
+                "p95_ms": 793,
+                "max_misses": 14,
+                "silence_ms": 6205,
+                "passed": true,
+                "above_weight_starts_with_warmup": 17
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 11,
+                "p95_ms": 694,
+                "max_misses": 1,
+                "silence_ms": 1808,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 15,
+                "p95_ms": 797,
+                "max_misses": 9,
+                "silence_ms": 6709,
+                "passed": true,
+                "above_weight_starts_with_warmup": 14
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 21,
+                "p95_ms": 674,
+                "max_misses": 12,
+                "silence_ms": 4997,
+                "passed": true,
+                "above_weight_starts_with_warmup": 15
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "hot",
+                "weight": 3,
+                "offered": 144,
+                "timely": 84,
+                "p95_ms": 760,
+                "max_misses": 8,
+                "silence_ms": 554,
+                "passed": true,
+                "above_weight_starts_with_warmup": 62
+              }
+            },
+            "seed": 829,
+            "peak": 8,
+            "max_driver_p95_ms": 2,
+            "offered": 300,
+            "timely": 149,
+            "rejections": {
+              "queue_timeout": 151
+            },
+            "passed": true
+          }
+        ]
+      },
+      "strict": {
+        "offered": 600,
+        "timely": 193,
+        "light": {
+          "offered": 24,
+          "timely": 24
+        },
+        "light_worst_silence_ms": 1292,
+        "above_weight_starts_with_warmup": 0,
+        "tiers": {
+          "basic": {
+            "offered": 312,
+            "timely": 69
+          },
+          "pro": {
+            "offered": 96,
+            "timely": 31
+          },
+          "enterprise": {
+            "offered": 192,
+            "timely": 93
+          }
+        },
+        "passed": true,
+        "trials": [
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "hot",
+                "weight": 1,
+                "offered": 144,
+                "timely": 24,
+                "p95_ms": 750,
+                "max_misses": 25,
+                "silence_ms": 985,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 628,
+                "max_misses": 0,
+                "silence_ms": 1214,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 11,
+                "p95_ms": 747,
+                "max_misses": 7,
+                "silence_ms": 2913,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 18,
+                "p95_ms": 796,
+                "max_misses": 9,
+                "silence_ms": 3072,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "bursty",
+                "weight": 3,
+                "offered": 48,
+                "timely": 25,
+                "p95_ms": 826,
+                "max_misses": 7,
+                "silence_ms": 6334,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              }
+            },
+            "seed": 317,
+            "peak": 8,
+            "max_driver_p95_ms": 3,
+            "offered": 300,
+            "timely": 90,
+            "rejections": {
+              "queue_timeout": 210
+            },
+            "passed": true
+          },
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 5,
+                "p95_ms": 586,
+                "max_misses": 18,
+                "silence_ms": 6213,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 667,
+                "max_misses": 0,
+                "silence_ms": 1292,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 5,
+                "p95_ms": 551,
+                "max_misses": 11,
+                "silence_ms": 6671,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 13,
+                "p95_ms": 792,
+                "max_misses": 15,
+                "silence_ms": 5217,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "hot",
+                "weight": 3,
+                "offered": 144,
+                "timely": 68,
+                "p95_ms": 726,
+                "max_misses": 14,
+                "silence_ms": 760,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              }
+            },
+            "seed": 829,
+            "peak": 8,
+            "max_driver_p95_ms": 2,
+            "offered": 300,
+            "timely": 103,
+            "rejections": {
+              "queue_timeout": 197
+            },
+            "passed": true
+          }
+        ]
+      },
+      "weighted": {
+        "offered": 600,
+        "timely": 263,
+        "light": {
+          "offered": 24,
+          "timely": 24
+        },
+        "light_worst_silence_ms": 1277,
+        "above_weight_starts_with_warmup": 153,
+        "tiers": {
+          "basic": {
+            "offered": 312,
+            "timely": 125
+          },
+          "pro": {
+            "offered": 96,
+            "timely": 39
+          },
+          "enterprise": {
+            "offered": 192,
+            "timely": 99
+          }
+        },
+        "passed": true,
+        "trials": [
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "hot",
+                "weight": 1,
+                "offered": 144,
+                "timely": 60,
+                "p95_ms": 797,
+                "max_misses": 21,
+                "silence_ms": 941,
+                "passed": true,
+                "above_weight_starts_with_warmup": 59
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 544,
+                "max_misses": 0,
+                "silence_ms": 1199,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 21,
+                "p95_ms": 742,
+                "max_misses": 6,
+                "silence_ms": 2656,
+                "passed": true,
+                "above_weight_starts_with_warmup": 17
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 24,
+                "p95_ms": 780,
+                "max_misses": 5,
+                "silence_ms": 3053,
+                "passed": true,
+                "above_weight_starts_with_warmup": 11
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "bursty",
+                "weight": 3,
+                "offered": 48,
+                "timely": 26,
+                "p95_ms": 768,
+                "max_misses": 7,
+                "silence_ms": 6344,
+                "passed": true,
+                "above_weight_starts_with_warmup": 4
+              }
+            },
+            "seed": 317,
+            "peak": 8,
+            "max_driver_p95_ms": 2,
+            "offered": 300,
+            "timely": 143,
+            "rejections": {
+              "queue_timeout": 157
+            },
+            "passed": true
+          },
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 11,
+                "p95_ms": 791,
+                "max_misses": 14,
+                "silence_ms": 6211,
+                "passed": true,
+                "above_weight_starts_with_warmup": 10
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 678,
+                "max_misses": 0,
+                "silence_ms": 1277,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 9,
+                "p95_ms": 761,
+                "max_misses": 11,
+                "silence_ms": 6678,
+                "passed": true,
+                "above_weight_starts_with_warmup": 6
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 15,
+                "p95_ms": 659,
+                "max_misses": 15,
+                "silence_ms": 5087,
+                "passed": true,
+                "above_weight_starts_with_warmup": 2
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "hot",
+                "weight": 3,
+                "offered": 144,
+                "timely": 73,
+                "p95_ms": 754,
+                "max_misses": 10,
+                "silence_ms": 680,
+                "passed": true,
+                "above_weight_starts_with_warmup": 44
+              }
+            },
+            "seed": 829,
+            "peak": 8,
+            "max_driver_p95_ms": 2,
+            "offered": 300,
+            "timely": 120,
+            "rejections": {
+              "queue_timeout": 180
+            },
+            "passed": true
+          }
+        ]
+      }
+    },
+    "10": {
+      "shared": {
+        "offered": 1200,
+        "timely": 712,
+        "light": {
+          "offered": 48,
+          "timely": 37
+        },
+        "light_worst_silence_ms": 3249,
+        "above_weight_starts_with_warmup": 619,
+        "tiers": {
+          "basic": {
+            "offered": 528,
+            "timely": 275
+          },
+          "pro": {
+            "offered": 288,
+            "timely": 186
+          },
+          "enterprise": {
+            "offered": 384,
+            "timely": 251
+          }
+        },
+        "passed": false,
+        "trials": [
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "hot",
+                "weight": 1,
+                "offered": 144,
+                "timely": 80,
+                "p95_ms": 780,
+                "max_misses": 15,
+                "silence_ms": 658,
+                "passed": true,
+                "above_weight_starts_with_warmup": 90
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 8,
+                "p95_ms": 715,
+                "max_misses": 2,
+                "silence_ms": 3249,
+                "passed": false,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 30,
+                "p95_ms": 785,
+                "max_misses": 5,
+                "silence_ms": 2584,
+                "passed": true,
+                "above_weight_starts_with_warmup": 26
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 35,
+                "p95_ms": 768,
+                "max_misses": 3,
+                "silence_ms": 3206,
+                "passed": true,
+                "above_weight_starts_with_warmup": 25
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "bursty",
+                "weight": 3,
+                "offered": 48,
+                "timely": 41,
+                "p95_ms": 730,
+                "max_misses": 2,
+                "silence_ms": 6267,
+                "passed": true,
+                "above_weight_starts_with_warmup": 24
+              },
+              "t05": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 16,
+                "p95_ms": 815,
+                "max_misses": 8,
+                "silence_ms": 4494,
+                "passed": true,
+                "above_weight_starts_with_warmup": 16
+              },
+              "t06": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 9,
+                "p95_ms": 744,
+                "max_misses": 1,
+                "silence_ms": 1991,
+                "passed": false,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t07": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 26,
+                "p95_ms": 697,
+                "max_misses": 8,
+                "silence_ms": 4986,
+                "passed": true,
+                "above_weight_starts_with_warmup": 26
+              },
+              "t08": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 27,
+                "p95_ms": 768,
+                "max_misses": 5,
+                "silence_ms": 4656,
+                "passed": true,
+                "above_weight_starts_with_warmup": 29
+              },
+              "t09": {
+                "tier": "enterprise",
+                "role": "hot",
+                "weight": 3,
+                "offered": 144,
+                "timely": 96,
+                "p95_ms": 781,
+                "max_misses": 10,
+                "silence_ms": 495,
+                "passed": true,
+                "above_weight_starts_with_warmup": 84
+              }
+            },
+            "seed": 317,
+            "peak": 16,
+            "max_driver_p95_ms": 3,
+            "offered": 600,
+            "timely": 368,
+            "rejections": {
+              "queue_timeout": 232
+            },
+            "passed": false
+          },
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 19,
+                "p95_ms": 829,
+                "max_misses": 7,
+                "silence_ms": 6325,
+                "passed": true,
+                "above_weight_starts_with_warmup": 20
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 11,
+                "p95_ms": 761,
+                "max_misses": 1,
+                "silence_ms": 1295,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 15,
+                "p95_ms": 791,
+                "max_misses": 13,
+                "silence_ms": 6609,
+                "passed": true,
+                "above_weight_starts_with_warmup": 15
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 31,
+                "p95_ms": 668,
+                "max_misses": 5,
+                "silence_ms": 4848,
+                "passed": true,
+                "above_weight_starts_with_warmup": 25
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "hot",
+                "weight": 3,
+                "offered": 144,
+                "timely": 91,
+                "p95_ms": 757,
+                "max_misses": 9,
+                "silence_ms": 546,
+                "passed": true,
+                "above_weight_starts_with_warmup": 80
+              },
+              "t05": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 22,
+                "p95_ms": 782,
+                "max_misses": 7,
+                "silence_ms": 5488,
+                "passed": true,
+                "above_weight_starts_with_warmup": 21
+              },
+              "t06": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 9,
+                "p95_ms": 668,
+                "max_misses": 1,
+                "silence_ms": 2153,
+                "passed": false,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t07": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 30,
+                "p95_ms": 829,
+                "max_misses": 4,
+                "silence_ms": 3168,
+                "passed": true,
+                "above_weight_starts_with_warmup": 29
+              },
+              "t08": {
+                "tier": "pro",
+                "role": "hot",
+                "weight": 2,
+                "offered": 144,
+                "timely": 93,
+                "p95_ms": 777,
+                "max_misses": 6,
+                "silence_ms": 629,
+                "passed": true,
+                "above_weight_starts_with_warmup": 95
+              },
+              "t09": {
+                "tier": "enterprise",
+                "role": "bursty",
+                "weight": 3,
+                "offered": 48,
+                "timely": 23,
+                "p95_ms": 774,
+                "max_misses": 8,
+                "silence_ms": 4997,
+                "passed": true,
+                "above_weight_starts_with_warmup": 14
+              }
+            },
+            "seed": 829,
+            "peak": 16,
+            "max_driver_p95_ms": 5,
+            "offered": 600,
+            "timely": 344,
+            "rejections": {
+              "queue_timeout": 256
+            },
+            "passed": false
+          }
+        ]
+      },
+      "strict": {
+        "offered": 1200,
+        "timely": 380,
+        "light": {
+          "offered": 48,
+          "timely": 48
+        },
+        "light_worst_silence_ms": 1284,
+        "above_weight_starts_with_warmup": 0,
+        "tiers": {
+          "basic": {
+            "offered": 528,
+            "timely": 117
+          },
+          "pro": {
+            "offered": 288,
+            "timely": 86
+          },
+          "enterprise": {
+            "offered": 384,
+            "timely": 177
+          }
+        },
+        "passed": true,
+        "trials": [
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "hot",
+                "weight": 1,
+                "offered": 144,
+                "timely": 24,
+                "p95_ms": 762,
+                "max_misses": 25,
+                "silence_ms": 944,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 517,
+                "max_misses": 0,
+                "silence_ms": 1176,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 10,
+                "p95_ms": 776,
+                "max_misses": 7,
+                "silence_ms": 2883,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 18,
+                "p95_ms": 816,
+                "max_misses": 9,
+                "silence_ms": 3054,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "bursty",
+                "weight": 3,
+                "offered": 48,
+                "timely": 25,
+                "p95_ms": 749,
+                "max_misses": 7,
+                "silence_ms": 6310,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t05": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 6,
+                "p95_ms": 733,
+                "max_misses": 13,
+                "silence_ms": 4293,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t06": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 644,
+                "max_misses": 0,
+                "silence_ms": 1284,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t07": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 6,
+                "p95_ms": 663,
+                "max_misses": 15,
+                "silence_ms": 4874,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t08": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 11,
+                "p95_ms": 797,
+                "max_misses": 10,
+                "silence_ms": 4585,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t09": {
+                "tier": "enterprise",
+                "role": "hot",
+                "weight": 3,
+                "offered": 144,
+                "timely": 68,
+                "p95_ms": 775,
+                "max_misses": 19,
+                "silence_ms": 524,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              }
+            },
+            "seed": 317,
+            "peak": 16,
+            "max_driver_p95_ms": 8,
+            "offered": 600,
+            "timely": 192,
+            "rejections": {
+              "queue_timeout": 408
+            },
+            "passed": true
+          },
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 5,
+                "p95_ms": 563,
+                "max_misses": 18,
+                "silence_ms": 6207,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 663,
+                "max_misses": 0,
+                "silence_ms": 1261,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 5,
+                "p95_ms": 640,
+                "max_misses": 11,
+                "silence_ms": 6646,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 13,
+                "p95_ms": 781,
+                "max_misses": 15,
+                "silence_ms": 5210,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "hot",
+                "weight": 3,
+                "offered": 144,
+                "timely": 67,
+                "p95_ms": 788,
+                "max_misses": 12,
+                "silence_ms": 737,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t05": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 5,
+                "p95_ms": 695,
+                "max_misses": 13,
+                "silence_ms": 5560,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t06": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 696,
+                "max_misses": 0,
+                "silence_ms": 1273,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t07": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 8,
+                "p95_ms": 777,
+                "max_misses": 13,
+                "silence_ms": 3539,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t08": {
+                "tier": "pro",
+                "role": "hot",
+                "weight": 2,
+                "offered": 144,
+                "timely": 44,
+                "p95_ms": 800,
+                "max_misses": 16,
+                "silence_ms": 788,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t09": {
+                "tier": "enterprise",
+                "role": "bursty",
+                "weight": 3,
+                "offered": 48,
+                "timely": 17,
+                "p95_ms": 791,
+                "max_misses": 11,
+                "silence_ms": 5268,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              }
+            },
+            "seed": 829,
+            "peak": 15,
+            "max_driver_p95_ms": 15,
+            "offered": 600,
+            "timely": 188,
+            "rejections": {
+              "queue_timeout": 412
+            },
+            "passed": true
+          }
+        ]
+      },
+      "weighted": {
+        "offered": 1200,
+        "timely": 521,
+        "light": {
+          "offered": 48,
+          "timely": 48
+        },
+        "light_worst_silence_ms": 1322,
+        "above_weight_starts_with_warmup": 323,
+        "tiers": {
+          "basic": {
+            "offered": 528,
+            "timely": 201
+          },
+          "pro": {
+            "offered": 288,
+            "timely": 127
+          },
+          "enterprise": {
+            "offered": 384,
+            "timely": 193
+          }
+        },
+        "passed": true,
+        "trials": [
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "hot",
+                "weight": 1,
+                "offered": 144,
+                "timely": 56,
+                "p95_ms": 774,
+                "max_misses": 20,
+                "silence_ms": 669,
+                "passed": true,
+                "above_weight_starts_with_warmup": 59
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 540,
+                "max_misses": 0,
+                "silence_ms": 1216,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 22,
+                "p95_ms": 780,
+                "max_misses": 6,
+                "silence_ms": 2694,
+                "passed": true,
+                "above_weight_starts_with_warmup": 16
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 24,
+                "p95_ms": 728,
+                "max_misses": 5,
+                "silence_ms": 3050,
+                "passed": true,
+                "above_weight_starts_with_warmup": 12
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "bursty",
+                "weight": 3,
+                "offered": 48,
+                "timely": 28,
+                "p95_ms": 778,
+                "max_misses": 4,
+                "silence_ms": 6271,
+                "passed": true,
+                "above_weight_starts_with_warmup": 7
+              },
+              "t05": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 10,
+                "p95_ms": 747,
+                "max_misses": 11,
+                "silence_ms": 4299,
+                "passed": true,
+                "above_weight_starts_with_warmup": 10
+              },
+              "t06": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 639,
+                "max_misses": 0,
+                "silence_ms": 1291,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t07": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 14,
+                "p95_ms": 795,
+                "max_misses": 13,
+                "silence_ms": 4813,
+                "passed": true,
+                "above_weight_starts_with_warmup": 12
+              },
+              "t08": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 16,
+                "p95_ms": 795,
+                "max_misses": 13,
+                "silence_ms": 4593,
+                "passed": true,
+                "above_weight_starts_with_warmup": 12
+              },
+              "t09": {
+                "tier": "enterprise",
+                "role": "hot",
+                "weight": 3,
+                "offered": 144,
+                "timely": 79,
+                "p95_ms": 766,
+                "max_misses": 11,
+                "silence_ms": 456,
+                "passed": true,
+                "above_weight_starts_with_warmup": 51
+              }
+            },
+            "seed": 317,
+            "peak": 16,
+            "max_driver_p95_ms": 2,
+            "offered": 600,
+            "timely": 273,
+            "rejections": {
+              "queue_timeout": 327
+            },
+            "passed": true
+          },
+          {
+            "tenants": {
+              "t00": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 13,
+                "p95_ms": 750,
+                "max_misses": 14,
+                "silence_ms": 6200,
+                "passed": true,
+                "above_weight_starts_with_warmup": 14
+              },
+              "t01": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 650,
+                "max_misses": 0,
+                "silence_ms": 1268,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t02": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 11,
+                "p95_ms": 1057,
+                "max_misses": 8,
+                "silence_ms": 6635,
+                "passed": true,
+                "above_weight_starts_with_warmup": 8
+              },
+              "t03": {
+                "tier": "pro",
+                "role": "bursty",
+                "weight": 2,
+                "offered": 48,
+                "timely": 17,
+                "p95_ms": 883,
+                "max_misses": 8,
+                "silence_ms": 5150,
+                "passed": true,
+                "above_weight_starts_with_warmup": 6
+              },
+              "t04": {
+                "tier": "enterprise",
+                "role": "hot",
+                "weight": 3,
+                "offered": 144,
+                "timely": 72,
+                "p95_ms": 797,
+                "max_misses": 13,
+                "silence_ms": 569,
+                "passed": true,
+                "above_weight_starts_with_warmup": 31
+              },
+              "t05": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 12,
+                "p95_ms": 769,
+                "max_misses": 11,
+                "silence_ms": 5283,
+                "passed": true,
+                "above_weight_starts_with_warmup": 10
+              },
+              "t06": {
+                "tier": "basic",
+                "role": "light",
+                "weight": 1,
+                "offered": 12,
+                "timely": 12,
+                "p95_ms": 678,
+                "max_misses": 0,
+                "silence_ms": 1322,
+                "passed": true,
+                "above_weight_starts_with_warmup": 0
+              },
+              "t07": {
+                "tier": "basic",
+                "role": "bursty",
+                "weight": 1,
+                "offered": 48,
+                "timely": 15,
+                "p95_ms": 837,
+                "max_misses": 10,
+                "silence_ms": 3641,
+                "passed": true,
+                "above_weight_starts_with_warmup": 12
+              },
+              "t08": {
+                "tier": "pro",
+                "role": "hot",
+                "weight": 2,
+                "offered": 144,
+                "timely": 70,
+                "p95_ms": 779,
+                "max_misses": 14,
+                "silence_ms": 748,
+                "passed": true,
+                "above_weight_starts_with_warmup": 62
+              },
+              "t09": {
+                "tier": "enterprise",
+                "role": "bursty",
+                "weight": 3,
+                "offered": 48,
+                "timely": 14,
+                "p95_ms": 1092,
+                "max_misses": 11,
+                "silence_ms": 5196,
+                "passed": true,
+                "above_weight_starts_with_warmup": 1
+              }
+            },
+            "seed": 829,
+            "peak": 16,
+            "max_driver_p95_ms": 8,
+            "offered": 600,
+            "timely": 248,
+            "rejections": {
+              "queue_timeout": 352
+            },
+            "passed": true
+          }
+        ]
+      }
+    }
+  },
+  "sends_with_warmup": 2878,
+  "settled_units": 92096,
+  "passed": true
+}

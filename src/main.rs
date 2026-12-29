@@ -197,7 +197,18 @@ async fn main() -> anyhow::Result<()> {
                 "0" => false,
                 _ => anyhow::bail!("ADAPTIVE_ADMISSION must be 0 or 1"),
             };
-            let scheduler = if routing.elastic_borrowing {
+            let scheduler = if routing.elastic_borrowing && routing.tenants.len() > 2 {
+                ensure!(
+                    routing.reserved_workers == 0,
+                    "weighted borrowing cannot use a reserved pool"
+                );
+                Scheduler::weighted_elastic(
+                    routing.capacity(),
+                    routing.shared_workers,
+                    routing.shared_queue,
+                    adaptive,
+                )?
+            } else if routing.elastic_borrowing {
                 ensure!(
                     routing.shared_workers == 2 && routing.reserved_workers == 0,
                     "elastic borrowing requires exactly two shared workers and no reserved pool"
@@ -213,6 +224,9 @@ async fn main() -> anyhow::Result<()> {
                 )
             };
             tracing::debug!(target: "capacity", elastic=routing.elastic_borrowing, workers=routing.shared_workers, adaptive, limits=?routing.tenants.values().map(|t|t.max_active).collect::<Vec<_>>(), "worker policy");
+            tracing::debug!(target: "tiers", elastic=routing.elastic_borrowing, workers=routing.shared_workers, adaptive,
+                weights=?routing.tenants.values().map(|t| t.weight).collect::<Vec<_>>(),
+                limits=?routing.tenants.values().map(|t| t.max_active).collect::<Vec<_>>(), "policy");
             let auth = Auth::new(
                 &required("JWT_ISSUER")?,
                 &required("JWT_AUDIENCE")?,

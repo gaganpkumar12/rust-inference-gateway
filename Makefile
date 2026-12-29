@@ -92,3 +92,8 @@ test-skew: build
 ELASTIC_OUT ?= evidence/elastic-$(shell date +%Y%m%d-%H%M%S)
 test-elastic: build
 	bash demo/run_skew.sh "$(ELASTIC_OUT)" --elastic
+
+.PHONY: test-tiers
+TIERS_OUT ?= evidence/tiers-$(shell date +%Y%m%d-%H%M%S)
+test-tiers: build
+	bash demo/run_skew.sh "$(TIERS_OUT)" --tiers

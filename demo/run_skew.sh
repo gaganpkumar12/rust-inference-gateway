@@ -17,9 +17,14 @@ curl -s --retry 20 --retry-all-errors --retry-delay 1 --max-time 2 "$DYNAMODB_EN
 case "${2:-}" in
   "") suite=skew ;;
   --elastic) suite=elastic ;;
+  --tiers) suite=tiers ;;
   *) echo "Unknown option $2" >&2; exit 1 ;;
 esac
-python3 demo/skew.py "$@"
+if [[ "$suite" == tiers ]]; then
+  python3 demo/tiers.py "$out"
+else
+  python3 demo/skew.py "$@"
+fi
 status=0
 python3 "demo/replay_$suite.py" "$out" >"$out/summary.json" || status=$?
 python3 "demo/${suite}_report.py" "$out" >"$out/comparison.html"

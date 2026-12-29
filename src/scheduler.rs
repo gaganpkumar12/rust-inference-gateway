@@ -1,5 +1,6 @@
 mod admission;
 mod elastic;
+mod weighted;
 
 use std::{
     collections::{HashMap, VecDeque},
@@ -59,6 +60,12 @@ struct Inner {
     drained: Notify,
 }
 
+enum Policy {
+    Shared,
+    Predictive,
+    Weighted,
+}
+
 struct Queues {
     tenants: Vec<TenantQueue>,
     indexes: HashMap<String, usize>,
@@ -70,6 +77,7 @@ struct Queues {
     next_id: u64,
     admission: Option<[admission::Pool; 2]>,
     elastic: Option<elastic::Elastic>,
+    weighted_workers: Option<usize>,
 }
 
 struct TenantQueue {
@@ -136,7 +144,7 @@ impl Scheduler {
             reserved_workers,
             max_waiting,
             adaptive,
-            false,
+            Policy::Shared,
         )
     }
 
@@ -155,7 +163,14 @@ impl Scheduler {
                     && t.queue_limit < max_waiting),
             "elastic borrowing needs two equal single-weight tenants, two active slots each and queue headroom"
         );
-        Ok(Self::build(capacity, 2, 0, max_waiting, adaptive, true))
+        Ok(Self::build(
+            capacity,
+            2,
+            0,
+            max_waiting,
+            adaptive,
+            Policy::Predictive,
+        ))
     }
 
     fn build(
@@ -164,7 +179,7 @@ impl Scheduler {
         reserved_workers: usize,
         max_waiting: usize,
         adaptive: bool,
-        elastic: bool,
+        policy: Policy,
     ) -> Self {
         let admission = adaptive.then(|| {
             let pool = |reserved, workers| {
@@ -178,7 +193,9 @@ impl Scheduler {
             [pool(false, shared_workers), pool(true, reserved_workers)]
         });
         let mut queues = Queues {
-            elastic: elastic.then(|| elastic::Elastic::new(Instant::now())),
+            elastic: matches!(policy, Policy::Predictive)
+                .then(|| elastic::Elastic::new(Instant::now())),
+            weighted_workers: matches!(policy, Policy::Weighted).then_some(shared_workers),
             admission,
             tenants: vec![],
             indexes: HashMap::new(),
@@ -380,7 +397,14 @@ impl Queues {
 
     fn pop(&mut self, reserved: bool, discarded: &mut Vec<Work>) -> Option<(usize, Work)> {
         while let Some(&index) = self.ring(reserved).front() {
-            if let Some(policy) = &self.elastic
+            if let Some(workers) = self.weighted_workers {
+                let pos = self.weighted_position(workers)?;
+                // Keep FIFO tie order among all other ready tenants.
+                if pos != 0 {
+                    let winner = self.shared_ready.remove(pos).expect("ready position");
+                    self.shared_ready.push_front(winner);
+                }
+            } else if let Some(policy) = &self.elastic
                 && self.tenants[index].active != 0
             {
                 let peer = 1 - index;
@@ -423,9 +447,10 @@ impl Queues {
                 if self.elastic.is_some() && tenant.active == 1 {
                     tracing::debug!(target: "capacity", id=job.id, index, "borrowed worker");
                 }
+                tracing::debug!(target: "tiers", id=job.id, index, active=tenant.active, "start");
                 tenant.active += 1;
                 tenant.turns_left -= 1;
-                let front = tenant.turns_left > 0;
+                let front = self.weighted_workers.is_none() && tenant.turns_left > 0;
                 if !front || tenant.waiting.is_empty() || tenant.active >= tenant.max_active {
                     tenant.turns_left = tenant.weight;
                 }
@@ -492,6 +517,7 @@ impl Inner {
                     pools[usize::from(reserved)].finish(worker, Instant::now());
                 }
                 queues.tenants[tenant].active -= 1;
+                tracing::debug!(target: "tiers", index=tenant, active=queues.tenants[tenant].active, "finish");
                 queues.all_jobs -= 1;
                 queues.ready(tenant, false);
                 if queues.all_jobs == 0 {

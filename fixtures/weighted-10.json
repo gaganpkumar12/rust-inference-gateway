@@ -1,0 +1,309 @@
+{
+  "operator_tenant": "operations",
+  "shared_workers": 16,
+  "reserved_workers": 0,
+  "shared_queue": 240,
+  "tenants": {
+    "t00": {
+      "weight": 1,
+      "queue_limit": 24,
+      "max_active": 8,
+      "reserved": false,
+      "rate_per_second": 200,
+      "rate_burst": 200,
+      "lanes": [
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        }
+      ]
+    },
+    "t01": {
+      "weight": 1,
+      "queue_limit": 24,
+      "max_active": 8,
+      "reserved": false,
+      "rate_per_second": 200,
+      "rate_burst": 200,
+      "lanes": [
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        }
+      ]
+    },
+    "t02": {
+      "weight": 1,
+      "queue_limit": 24,
+      "max_active": 8,
+      "reserved": false,
+      "rate_per_second": 200,
+      "rate_burst": 200,
+      "lanes": [
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        }
+      ]
+    },
+    "t03": {
+      "weight": 2,
+      "queue_limit": 24,
+      "max_active": 8,
+      "reserved": false,
+      "rate_per_second": 200,
+      "rate_burst": 200,
+      "lanes": [
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        }
+      ]
+    },
+    "t04": {
+      "weight": 3,
+      "queue_limit": 24,
+      "max_active": 8,
+      "reserved": false,
+      "rate_per_second": 200,
+      "rate_burst": 200,
+      "lanes": [
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        }
+      ]
+    },
+    "t05": {
+      "weight": 1,
+      "queue_limit": 24,
+      "max_active": 8,
+      "reserved": false,
+      "rate_per_second": 200,
+      "rate_burst": 200,
+      "lanes": [
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        }
+      ]
+    },
+    "t06": {
+      "weight": 1,
+      "queue_limit": 24,
+      "max_active": 8,
+      "reserved": false,
+      "rate_per_second": 200,
+      "rate_burst": 200,
+      "lanes": [
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        }
+      ]
+    },
+    "t07": {
+      "weight": 1,
+      "queue_limit": 24,
+      "max_active": 8,
+      "reserved": false,
+      "rate_per_second": 200,
+      "rate_burst": 200,
+      "lanes": [
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        }
+      ]
+    },
+    "t08": {
+      "weight": 2,
+      "queue_limit": 24,
+      "max_active": 8,
+      "reserved": false,
+      "rate_per_second": 200,
+      "rate_burst": 200,
+      "lanes": [
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        }
+      ]
+    },
+    "t09": {
+      "weight": 3,
+      "queue_limit": 24,
+      "max_active": 8,
+      "reserved": false,
+      "rate_per_second": 200,
+      "rate_burst": 200,
+      "lanes": [
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        },
+        {
+          "generation": 1,
+          "budget_units": 250000,
+          "slots": 8
+        }
+      ]
+    }
+  },
+  "elastic_borrowing": true
+}
