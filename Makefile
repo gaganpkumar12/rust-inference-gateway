@@ -87,3 +87,8 @@ interview-scale:
 SKEW_OUT ?= evidence/skew-$(shell date +%Y%m%d-%H%M%S)
 test-skew: build
 	bash demo/run_skew.sh "$(SKEW_OUT)"
+
+.PHONY: test-elastic
+ELASTIC_OUT ?= evidence/elastic-$(shell date +%Y%m%d-%H%M%S)
+test-elastic: build
+	bash demo/run_skew.sh "$(ELASTIC_OUT)" --elastic

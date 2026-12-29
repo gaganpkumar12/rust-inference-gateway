@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from fairness_audit import require
 from scale import routing, trial
@@ -33,6 +35,13 @@ def workload(pair):
 
 def route(mode):
     cfg = routing(("a", "b"), 2)
+    if mode == "elastic":
+        for tenant in cfg["tenants"].values():
+            tenant["max_active"] = 2
+        cfg["elastic_borrowing"] = True
+        fixture = json.loads((ROOT / "fixtures/two-tenant-elastic.json").read_text())
+        require(fixture == cfg, "elastic fixture differs from expected worker limits")
+        return fixture
     if mode == "protected":
         for tenant in cfg["tenants"].values():
             tenant["max_active"] = 1
@@ -43,15 +52,28 @@ def route(mode):
     return cfg
 
 
-def measure(root, pair, mode):
+def measure(root, pair, mode, capture=False):
     plan = workload(pair)
     label = f"pair-{pair}"
     folder = root / label / mode
     folder.mkdir(parents=True)
     cfg = route(mode)
     binary = Path(os.environ["GATEWAY_BIN"])
-    record = trial(1, label, plan["rates"], SECONDS, folder, 2, plan["schedule"],
-                   cell_route=cfg, prefixes=plan["prefixes"])
+    with TemporaryDirectory() as tmp:
+        options = {"LAB_LOG_DIR": tmp, "LAB_RUST_LOG": "warn,capacity=debug"} if capture else {}
+        with patch.dict(os.environ, options):
+            record = trial(1, label, plan["rates"], SECONDS, folder, 2, plan["schedule"],
+                           cell_route=cfg, prefixes=plan["prefixes"])
+        if capture:
+            log, = Path(tmp).glob("gateway-*.log")
+            events = []
+            for line in log.read_text().splitlines():
+                if line.startswith("{"):
+                    event = json.loads(line)
+                    if event.get("target") == "capacity":
+                        events.append(event["fields"])
+            require(events and events[0]["message"] == "worker policy", "missing gateway policy trace")
+            (folder / "capacity.json").write_text(json.dumps(events, indent=2) + "\n")
     record.update(mode=mode, plan=plan, routing=cfg, queue_timeout_ms=150,
                   provider_timeout_ms=1200, adaptive=True,
                   binary_sha256=digest(binary), driver_sha256=digest(binary.with_name("gateway-load")))
@@ -61,7 +83,7 @@ def measure(root, pair, mode):
     return record["generator_calibrated"]
 
 
-def run(root):
+def run(root, elastic=False):
     require(re.fullmatch(r"http://127\.0\.0\.1:\d+", os.environ.get("DYNAMODB_ENDPOINT", "")),
             "set DYNAMODB_ENDPOINT to a disposable loopback database")
     os.environ.update(ADAPTIVE_ADMISSION="1", TOKIO_WORKER_THREADS="2", STUB_DELAY_MS="180",
@@ -69,14 +91,19 @@ def run(root):
     root.mkdir(parents=True)
     for pair in range(1, len(CASES)+1):
         order = ("shared", "protected") if pair % 2 else ("protected", "shared")
+        if elastic:
+            # Rotate the first three starts and reverse the first order on the fourth.
+            modes = ("shared", "protected", "elastic")
+            shift = pair - 1
+            order = modes[shift:] + modes[:shift] if pair <= 3 else modes[::-1]
         for attempt in range(1, 4):
-            calibrated = [measure(root, pair, mode) for mode in order]
+            calibrated = [measure(root, pair, mode, capture=elastic) for mode in order]
             if all(calibrated):
                 break
             excluded = root / "excluded" / f"attempt-{attempt}"
             excluded.mkdir(parents=True, exist_ok=True)
             (root / f"pair-{pair}").rename(excluded / f"pair-{pair}")
-            print("Excluded both halves for driver lag", pair, attempt, flush=True)
+            print("Excluded full comparison for driver lag", pair, attempt, flush=True)
         else:
             raise RuntimeError("driver failed calibration three times")
 
@@ -84,4 +111,6 @@ def run(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    run(parser.parse_args().out)
+    parser.add_argument("--elastic", action="store_true", help="compare all three policies")
+    args = parser.parse_args()
+    run(args.out, args.elastic)

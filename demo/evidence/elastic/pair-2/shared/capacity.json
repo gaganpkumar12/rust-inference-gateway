@@ -1,0 +1,9 @@
+[
+  {
+    "message": "worker policy",
+    "elastic": false,
+    "workers": 2,
+    "adaptive": true,
+    "limits": "[8, 8]"
+  }
+]

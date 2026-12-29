@@ -1,0 +1,99 @@
+[
+  {
+    "message": "worker policy",
+    "elastic": true,
+    "workers": 2,
+    "adaptive": true,
+    "limits": "[2, 2]"
+  },
+  {
+    "message": "borrowed worker",
+    "id": 35,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 36,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 37,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 46,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 47,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 52,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 80,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 81,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 82,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 90,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 91,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 96,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 124,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 125,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 126,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 134,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 135,
+    "index": 1
+  },
+  {
+    "message": "borrowed worker",
+    "id": 140,
+    "index": 1
+  }
+]

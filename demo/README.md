@@ -111,3 +111,7 @@ Explain the two kinds of 429. A queue timeout costs the caller a wait. An early 
 ## Demonstrate two tenants with a 10× demand gap
 
 Open the [request timeline](evidence/skew/comparison.html) and expand the two spike runs. Both tenant identities can go a full twelve seconds without an answer in the shared control. Explain how one busy tenant can occupy both workers past the queue deadline. Then show the same offers with each tenant capped at one worker. The smaller tenant recovers, and the larger tenant completes fewer jobs. Discuss that choice using the [measured totals and the blocked-worker regression](../verification/skew.md).
+
+## Demonstrate elastic borrowing
+
+Open the [three-policy view](evidence/elastic/comparison.html). Compare the green smaller-tenant bars first, then the total answers. Explain why 110 recorded loans and 48 incremental timely answers measure different things. In the [scheduler regression](../tests/scheduler.rs), an unexpected return can expire while both workers are busy, and the next live peer request wins the first free slot. The [experiment notes](../verification/elastic.md) cover which workloads justify strict isolation.

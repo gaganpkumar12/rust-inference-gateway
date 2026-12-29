@@ -98,15 +98,35 @@ def measure(root, pair, mode):
         record["binary_sha256"], record["driver_sha256"]), set(timings)
 
 
-def replay(root):
+def audit_capacity(folder, mode, trial):
+    events = read(folder / "capacity.json")
+    config = route(mode)
+    limits = [config["tenants"][t]["max_active"] for t in ("a", "b")]
+    require(events and events[0] == dict(message="worker policy", workers=2, adaptive=True,
+                                        elastic=mode == "elastic", limits=str(limits)),
+            "gateway configuration does not match declared policy")
+    loans = events[1:]
+    require(not loans or mode == "elastic", "unexpected loan")
+    require(len({e["id"] for e in loans}) == len(loans) <= trial["sends_with_warmup"],
+            "duplicate or impossible loan count")
+    for event in loans:
+        require(event["message"] == "borrowed worker" and event["index"] in (0, 1),
+                "invalid borrower trace")
+    return {t: sum(e["index"] == i for e in loans) for i, t in enumerate(("a", "b"))}
+
+
+def replay(root, *, compare_elastic=False):
     report, versions, attempts = {}, set(), set()
-    for mode in ("shared", "protected"):
+    modes = ("shared", "protected", "elastic") if compare_elastic else ("shared", "protected")
+    for mode in modes:
         trials = []
         for pair in range(1, len(CASES)+1):
             trial, binary, ids = measure(root, pair, mode)
             require(not ids.intersection(attempts), "reused provider attempt")
             attempts.update(ids)
             versions.add(binary)
+            if compare_elastic:
+                trial["loans_with_warmup"] = audit_capacity(root / f"pair-{pair}" / mode, mode, trial)
             trials.append(trial)
         totals = {}
         for role in ("small", "large"):

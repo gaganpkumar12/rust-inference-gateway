@@ -29,7 +29,7 @@ details{padding:13px 0;border-top:1px solid #d6e1e5}details:first-of-type{margin
 <p>One customer sent 10× more traffic. Both had equal weight. We tested each customer in both roles with two workers and the same 150 ms queue deadline.</p>"""
 
 
-def strip(root, mode, row):
+def strip(root, mode, row, label=None):
     folder = root / f"pair-{row['pair']}" / mode
     name = f"pair-{row['pair']}-{row['small']['tenant']}.jsonl"
     samples = sorted((json.loads(line) for line in (folder / name).read_text().splitlines()),
@@ -38,10 +38,10 @@ def strip(root, mode, row):
     for r in samples:
         if r["steady"]:
             ok = r["status"] == 200 and r["end_to_end_ms"] <= 2500
-            label = "Timely" if ok else "Missed"
-            html += (f'<b class="{"yes" if ok else "no"}" title="{label} · {r["end_to_end_ms"]} ms">'
+            outcome = "Timely" if ok else "Missed"
+            html += (f'<b class="{"yes" if ok else "no"}" title="{outcome} · {r["end_to_end_ms"]} ms">'
                      f'{"✓" if ok else "×"}</b>')
-    label = "Protected" if mode == "protected" else "Shared"
+    label = label or ("Protected" if mode == "protected" else "Shared")
     n = row["small"]
     return (f'<div class="track"><span>{label}</span><div class="strip">{html}</div>'
             f'<strong>{n["timely"]}/{n["offered"]}</strong></div>')

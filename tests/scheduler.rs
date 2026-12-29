@@ -347,3 +347,93 @@ async fn full_noisy_queue_cannot_block_the_other_tenants_worker() {
         }
     }
 }
+
+fn elastic_pair() -> Vec<TenantCapacity> {
+    let mut tenants = vec![tenant("a"), tenant("b")];
+    for t in &mut tenants {
+        t.max_active = 2;
+    }
+    tenants
+}
+
+#[test]
+fn elastic_rejects_incompatible_hard_limits_and_reserved_workers() {
+    assert!(Scheduler::elastic(elastic_pair(), 10, true).is_err());
+    for change in 0..5 {
+        let mut tenants = elastic_pair();
+        match change {
+            0 => tenants[0].max_active = 1,
+            1 => tenants[1].reserved = true,
+            2 => tenants[1].weight = 2,
+            3 => tenants[0].tenant = "b".into(),
+            _ => tenants.push(tenant("c")),
+        }
+        assert!(Scheduler::elastic(tenants, 20, true).is_err());
+    }
+}
+
+#[tokio::test]
+async fn returning_peer_reclaims_next_worker_without_preempting_a_borrowed_job() {
+    let scheduler = Scheduler::elastic(elastic_pair(), 20, true).unwrap();
+    // Exercise the real inactivity threshold. Work is synchronized with
+    // explicit acknowledgments so the test doesn't guess when a job started.
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let gate = Arc::new(Semaphore::new(0));
+    let blocked = |name: &'static str| {
+        let gate = gate.clone();
+        let tx = tx.clone();
+        async move {
+            tx.send(name).unwrap();
+            gate.acquire().await.unwrap().forget();
+        }
+    };
+    let a1 = enqueue(scheduler.run("a", LONG, blocked("a1"))).await;
+    let a2 = enqueue(scheduler.run("a", LONG, blocked("a2"))).await;
+    for expected in ["a1", "a2"] {
+        assert_eq!(
+            tokio::time::timeout(LONG, rx.recv()).await.unwrap(),
+            Some(expected)
+        );
+    }
+    // An unexpected return can expire while both jobs are in progress.
+    assert_eq!(
+        scheduler
+            .run("b", Duration::from_millis(5), blocked("expired"))
+            .await,
+        Err(QueueError::Expired)
+    );
+    let a3 = enqueue(scheduler.run("a", LONG, blocked("a3"))).await;
+    let b = enqueue(scheduler.run("b", LONG, blocked("b"))).await;
+    assert!(rx.try_recv().is_err());
+    gate.add_permits(1);
+    assert_eq!(
+        tokio::time::timeout(LONG, rx.recv()).await.unwrap(),
+        Some("b")
+    );
+    gate.add_permits(3);
+    for job in [a1, a2, a3, b] {
+        job.await.unwrap();
+    }
+    assert_eq!(rx.recv().await, Some("a3"));
+    tokio::time::timeout(LONG, scheduler.drain()).await.unwrap();
+}
+
+#[tokio::test]
+async fn cold_borrower_yields_even_if_it_queued_first() {
+    let scheduler = Scheduler::elastic(elastic_pair(), 20, false).unwrap();
+    let (release, wait) = tokio::sync::oneshot::channel();
+    let (started, ready) = tokio::sync::oneshot::channel();
+    let held = enqueue(scheduler.run("b", LONG, async move {
+        started.send(()).unwrap();
+        wait.await.unwrap();
+    }))
+    .await;
+    ready.await.unwrap();
+    let extra = enqueue(scheduler.run("b", LONG, async { panic!("must not borrow yet") })).await;
+    assert_eq!(scheduler.run("a", LONG, async { 42 }).await, Ok(42));
+    drop(extra);
+    release.send(()).unwrap();
+    held.await.unwrap();
+    scheduler.drain().await;
+}

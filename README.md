@@ -24,6 +24,14 @@ With two workers, a 150 ms queue deadline and 40–720 ms simulated provider del
 
 Run `make test-skew` with Docker running for a fresh local comparison, or `python3 demo/replay_skew.py demo/evidence/skew` to check the saved receipts. [Read the methodology and limits](verification/skew.md) or [open the per-request scorecard](demo/evidence/skew/comparison.html).
 
+## Elastic capacity borrowing
+
+The [opt-in elastic profile](fixtures/two-tenant-elastic.json) lends an idle worker when recent service times and peer arrivals leave room. A waiting tenant with no active job gets first claim on the next available worker. Running calls are never interrupted.
+
+On the same 10× workload with two shared workers, the three-way comparison recorded **285 shared, 221 strict and 269 elastic** timely answers. Elastic recovered 75% of the 64-answer gap and matched strict's 72/72 smaller-tenant completions. A surprise arrival can still time out. The policy supports two equal-weight tenants on one two-worker pool.
+
+[Explore the results](demo/evidence/elastic/comparison.html) · [Read the policy and limitations](verification/elastic.md) · Run `make test-elastic` with Docker or `python3 demo/replay_elastic.py demo/evidence/elastic` offline.
+
 ## Run locally
 
 Install Docker with Compose. From this directory:

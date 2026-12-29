@@ -14,9 +14,14 @@ if [[ -z "${DYNAMODB_ENDPOINT:-}" ]]; then
 fi
 [[ "$DYNAMODB_ENDPOINT" =~ ^http://127\.0\.0\.1:[0-9]+$ ]]
 curl -s --retry 20 --retry-all-errors --retry-delay 1 --max-time 2 "$DYNAMODB_ENDPOINT" >/dev/null
-python3 demo/skew.py "$out"
+case "${2:-}" in
+  "") suite=skew ;;
+  --elastic) suite=elastic ;;
+  *) echo "Unknown option $2" >&2; exit 1 ;;
+esac
+python3 demo/skew.py "$@"
 status=0
-python3 demo/replay_skew.py "$out" >"$out/summary.json" || status=$?
-python3 demo/skew_report.py "$out" >"$out/comparison.html"
+python3 "demo/replay_$suite.py" "$out" >"$out/summary.json" || status=$?
+python3 "demo/${suite}_report.py" "$out" >"$out/comparison.html"
 echo "See $out/comparison.html and $out/summary.json"
 exit "$status"

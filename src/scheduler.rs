@@ -1,4 +1,5 @@
 mod admission;
+mod elastic;
 
 use std::{
     collections::{HashMap, VecDeque},
@@ -68,6 +69,7 @@ struct Queues {
     all_jobs: usize,
     next_id: u64,
     admission: Option<[admission::Pool; 2]>,
+    elastic: Option<elastic::Elastic>,
 }
 
 struct TenantQueue {
@@ -128,6 +130,42 @@ impl Scheduler {
         max_waiting: usize,
         adaptive: bool,
     ) -> Self {
+        Self::build(
+            capacity,
+            shared_workers,
+            reserved_workers,
+            max_waiting,
+            adaptive,
+            false,
+        )
+    }
+
+    pub fn elastic(
+        capacity: Vec<TenantCapacity>,
+        max_waiting: usize,
+        adaptive: bool,
+    ) -> anyhow::Result<Self> {
+        anyhow::ensure!(
+            capacity.len() == 2
+                && capacity[0].tenant != capacity[1].tenant
+                && capacity.iter().all(|t| !t.reserved
+                    && t.weight == 1
+                    && t.max_active == 2
+                    && t.queue_limit > 0
+                    && t.queue_limit < max_waiting),
+            "elastic borrowing needs two equal single-weight tenants, two active slots each and queue headroom"
+        );
+        Ok(Self::build(capacity, 2, 0, max_waiting, adaptive, true))
+    }
+
+    fn build(
+        capacity: Vec<TenantCapacity>,
+        shared_workers: usize,
+        reserved_workers: usize,
+        max_waiting: usize,
+        adaptive: bool,
+        elastic: bool,
+    ) -> Self {
         let admission = adaptive.then(|| {
             let pool = |reserved, workers| {
                 let weight = capacity
@@ -140,6 +178,7 @@ impl Scheduler {
             [pool(false, shared_workers), pool(true, reserved_workers)]
         });
         let mut queues = Queues {
+            elastic: elastic.then(|| elastic::Elastic::new(Instant::now())),
             admission,
             tenants: vec![],
             indexes: HashMap::new(),
@@ -222,6 +261,9 @@ impl Scheduler {
             }
             if !reserved {
                 queues.shared_waiting += 1;
+            }
+            if let Some(policy) = &mut queues.elastic {
+                policy.arrive(index, Instant::now(), max_wait);
             }
             let id = queues.next_id;
             queues.next_id = id.wrapping_add(1);
@@ -337,7 +379,20 @@ impl Queues {
     }
 
     fn pop(&mut self, reserved: bool, discarded: &mut Vec<Work>) -> Option<(usize, Work)> {
-        while let Some(index) = self.ring(reserved).pop_front() {
+        while let Some(&index) = self.ring(reserved).front() {
+            if let Some(policy) = &self.elastic
+                && self.tenants[index].active != 0
+            {
+                let peer = 1 - index;
+                if self.tenants[peer].ready {
+                    // Both ready, but only the peer is below its one-slot share.
+                    self.shared_ready.swap(0, 1);
+                } else if !policy.can_lend(peer, Instant::now()) {
+                    // Stay ready. The owner's completion or next enqueue wakes us.
+                    return None;
+                }
+            }
+            let index = self.ring(reserved).pop_front().expect("ready tenant");
             let tenant = &mut self.tenants[index];
             tenant.ready = false;
             // A turn buys a live start. Skip expired heads without rotating
@@ -365,6 +420,9 @@ impl Queues {
                     wait_us = waited.as_micros() as u64,
                     "started"
                 );
+                if self.elastic.is_some() && tenant.active == 1 {
+                    tracing::debug!(target: "capacity", id=job.id, index, "borrowed worker");
+                }
                 tenant.active += 1;
                 tenant.turns_left -= 1;
                 let front = tenant.turns_left > 0;
@@ -402,6 +460,11 @@ impl Inner {
                     let mut queues = self.queues.lock().expect("scheduler mutex");
                     let next = queues.pop(reserved, &mut discarded);
                     if next.is_some()
+                        && let Some(policy) = &mut queues.elastic
+                    {
+                        policy.start(worker, Instant::now());
+                    }
+                    if next.is_some()
                         && let Some(pools) = &mut queues.admission
                     {
                         pools[usize::from(reserved)].start(worker, Instant::now());
@@ -422,6 +485,9 @@ impl Inner {
             job.await;
             {
                 let mut queues = self.queues.lock().expect("scheduler mutex");
+                if let Some(policy) = &mut queues.elastic {
+                    policy.finish(worker, Instant::now());
+                }
                 if let Some(pools) = &mut queues.admission {
                     pools[usize::from(reserved)].finish(worker, Instant::now());
                 }
