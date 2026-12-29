@@ -1,5 +1,6 @@
 mod admission;
 mod elastic;
+mod monitor;
 mod weighted;
 
 use std::{
@@ -81,6 +82,7 @@ struct Queues {
 }
 
 struct TenantQueue {
+    monitor: Option<monitor::Monitor>,
     waiting: VecDeque<Job>,
     queue_limit: usize,
     max_active: usize,
@@ -211,6 +213,7 @@ impl Scheduler {
             queues.indexes.insert(config.tenant, index);
             let burst = u128::from(config.rate_burst) * TOKEN_SCALE;
             queues.tenants.push(TenantQueue {
+                monitor: None,
                 waiting: VecDeque::new(),
                 queue_limit: config.queue_limit,
                 active: 0,
@@ -255,6 +258,9 @@ impl Scheduler {
             let index = *queues.indexes.get(tenant).ok_or(QueueError::Closed)?;
             let tenant = &mut queues.tenants[index];
             let reserved = tenant.reserved;
+            if let Some(m) = &mut tenant.monitor {
+                m.offer(Instant::now(), !tenant.waiting.is_empty());
+            }
             if !tenant.take_token() {
                 return Err(QueueError::TenantRate);
             }
@@ -379,6 +385,9 @@ impl Queues {
         let tenant = &mut self.tenants[index];
         let pos = tenant.waiting.iter().position(|job| job.id == id)?;
         let job = tenant.waiting.remove(pos)?;
+        if let Some(m) = &mut tenant.monitor {
+            m.check(Instant::now(), true);
+        }
         let reserved = tenant.reserved;
         if !reserved {
             self.shared_waiting -= 1;
@@ -433,6 +442,9 @@ impl Queues {
                     Ok(())
                 };
                 if job.started.send(admission).is_err() || expired {
+                    if let Some(m) = &mut tenant.monitor {
+                        m.check(Instant::now(), true);
+                    }
                     tracing::debug!(id = job.id, index, expired, "skipped before start");
                     self.all_jobs -= 1;
                     discarded.push(job.work);
@@ -448,6 +460,11 @@ impl Queues {
                     tracing::debug!(target: "capacity", id=job.id, index, "borrowed worker");
                 }
                 tracing::debug!(target: "tiers", id=job.id, index, active=tenant.active, "start");
+                if let Some(m) = &mut tenant.monitor {
+                    let borrowed = (self.elastic.is_some() || self.weighted_workers.is_some())
+                        && tenant.active >= usize::from(tenant.weight);
+                    m.start(Instant::now(), !tenant.waiting.is_empty(), borrowed);
+                }
                 tenant.active += 1;
                 tenant.turns_left -= 1;
                 let front = self.weighted_workers.is_none() && tenant.turns_left > 0;

@@ -1,0 +1,41 @@
+name: gateway-observe
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.1.0
+    mem_limit: 512m
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m -XX:ActiveProcessorCount=2
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+    ports: ["127.0.0.1:18000:8000"]
+  prometheus:
+    image: prom/prometheus@sha256:aafa9d694e6a883c02db516d9f6e5b84e14195f49a2a6456a4cca815edda72b9
+    mem_limit: 256m
+    environment:
+      GOMEMLIMIT: 170MiB
+      GOMAXPROCS: "2"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2h
+      - --storage.tsdb.retention.size=128MB
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: ["127.0.0.1:19090:9090"]
+  grafana:
+    image: grafana/grafana@sha256:968928c8bc1fa005af703eb608676b5942241a7139848d981086ea83ed96e3c1
+    mem_limit: 768m
+    environment:
+      GOMEMLIMIT: 240MiB
+      GOMAXPROCS: "2"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/gateway/live.json
+    volumes:
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards:/etc/gateway:ro
+    ports: ["127.0.0.1:13000:3000"]

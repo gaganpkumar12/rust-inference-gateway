@@ -35,6 +35,7 @@ const MAX_PROMPT: usize = 8192;
 
 #[derive(Clone)]
 pub struct App {
+    pub metrics: Option<Arc<crate::metrics::Metrics>>,
     pub auth: Auth,
     pub store: Store,
     pub provider: Provider,
@@ -277,7 +278,9 @@ async fn submit(
     let max_wait = app.queue_timeout;
     let queued = Instant::now();
     let span = tracing::info_span!("inference", request_id = %id, provider = app.provider.name());
-    match scheduler
+    let metrics = app.metrics.clone();
+    let weight = app.routing.tenants[&tenant].weight;
+    let response = match scheduler
         .run(
             &tenant,
             max_wait,
@@ -323,7 +326,18 @@ async fn submit(
             StatusCode::SERVICE_UNAVAILABLE,
             "scheduler_unavailable",
         )),
+    };
+    if let Some(metrics) = metrics {
+        let outcome = match &response {
+            Ok(r) if r.status() == StatusCode::OK => "ok",
+            Ok(r) if r.status() == StatusCode::ACCEPTED => "pending",
+            Err(e) if e.code == "queue_timeout" => "queue_timeout",
+            Err(e) if e.status == StatusCode::TOO_MANY_REQUESTS => "rejected",
+            _ => "error",
+        };
+        metrics.response(weight, outcome);
     }
+    response
 }
 
 async fn execute(
@@ -445,6 +459,12 @@ async fn execute(
                 .instrument(tracing::info_span!("provider_invoke", attempt_id = %attempt.id)),
         )
         .await;
+        if let Some(metrics) = &app.metrics {
+            metrics.invocation(
+                app.routing.tenants[tenant].weight,
+                started.elapsed().as_secs_f64(),
+            );
+        }
         let observed = matches!(&observation, Ok(Ok(_)));
         tracing::debug!(attempt_id = %attempt.id, provider_ms = started.elapsed().as_secs_f64() * 1000.0, observed, "provider outcome");
         match observation {

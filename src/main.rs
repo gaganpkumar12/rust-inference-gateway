@@ -234,7 +234,19 @@ async fn main() -> anyhow::Result<()> {
                 local,
             )?;
             let accepting = Arc::new(AtomicBool::new(!flag("ADMISSIONS_DISABLED")));
+            let metrics = match env::var("METRICS_LISTEN") {
+                Ok(addr) => Some(
+                    rust_inference_gateway::metrics::Metrics::serve(
+                        addr.parse()?,
+                        scheduler.clone(),
+                    )
+                    .await?,
+                ),
+                Err(env::VarError::NotPresent) => None,
+                Err(e) => return Err(e.into()),
+            };
             let app = App {
+                metrics,
                 auth,
                 store,
                 provider,

@@ -2,6 +2,12 @@
 
 A student project that enforces tenant budget and physical-call concurrency across gateway replicas. Its normal local path uses Axum, a separate network provider, and the same DynamoDB transactions used by the AWS deployment. The Nova Micro adapter and the CloudWatch invocation evidence reader are enabled by the separate `live-bedrock` build feature.
 
+## Live operations
+
+Run `make observe` on Docker Desktop for Mac and open [Grafana](http://127.0.0.1:13000/d/inference-live/inference-gateway-live-operations). Watch Basic, Pro and Enterprise traffic compete for workers. Each burst ends with an independent comparison of stub receipts and the DynamoDB ledger. Use `make observe-check` in another terminal after the first burst and `make observe-down` to stop the lab.
+
+[Operating guide and measurements](verification/observability.md) · [Live capture](demo/evidence/observability/live.png) · [Dashboard JSON](observability/dashboards/live.json)
+
 ## Fair access under overload
 
 A test with two shared workers gave equally funded tenants 60 and 35 timely answers. Expired requests could still consume weighted turns. Workers now verify that a request is live before spending the turn, and a cancelled waiter releases capacity. The [investigation and reproduction guide](verification/scheduler.md) includes the controlled regression, six paired trials and the remaining capacity limit.

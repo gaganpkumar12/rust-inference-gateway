@@ -4,6 +4,7 @@ pub mod auth;
 pub mod budget;
 pub mod config;
 pub mod http;
+pub mod metrics;
 pub mod money;
 pub mod pricing;
 pub mod provider;
