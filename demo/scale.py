@@ -13,6 +13,7 @@ from statistics import median
 import subprocess
 import time
 
+from fairness_audit import plan, audit
 from interview import check, lane
 from harness import Lab, request, until
 
@@ -42,16 +43,17 @@ def p95(values):
     return sorted(values)[math.ceil(len(values) * 0.95) - 1] if values else None
 
 
-def driver_rows(home, label, rate, seconds, directory):
+def driver_rows(home, label, rate, seconds, directory, schedule):
     start_ms = int(time.time() * 1000) + 2500
     with ExitStack() as stack:
         runs = []
-        for tenant, lab in home.items():
+        for tenant in schedule["launch_order"]:
+            lab = home[tenant]
             path = directory / f"{label}-{tenant}.json"
             output = path.with_suffix(".jsonl")
             config = {
-                "run_id": label, "worker_id": tenant, "provider": "stub", "start_unix_ms": start_ms,
-                "warmup_seconds": WARMUP, "steady_seconds": seconds, "seed": 42,
+                "run_id": label, "worker_id": tenant, "provider": "stub", "start_unix_ms": start_ms + schedule["offset_ms"][tenant],
+                "warmup_seconds": WARMUP, "steady_seconds": seconds, "seed": schedule["seed"],
                 "offered_per_second": rate, "deadline_ms": DEADLINE_MS, "max_in_flight": 128,
                 "prompt_bytes": 32, "max_tokens": 16,
                 "targets": [{"base_url": lab.gateway, "token_env": "DEMO_JWT", "weight": 1}],
@@ -85,7 +87,7 @@ def verify_success(tenant, lab, row):
     return {"request_id": row["request_id"], "attempt_id": attempt["attempt_id"], "settled_units": attempt["cost"]["amount"]}
 
 
-def trial(cell_count, label, rate, seconds, directory, total_workers):
+def trial(cell_count, label, rate, seconds, directory, total_workers, schedule):
     with ExitStack() as stack:
         groups = [TENANTS] if cell_count == 1 else [(tenant,) for tenant in TENANTS]
         cells = []
@@ -101,7 +103,7 @@ def trial(cell_count, label, rate, seconds, directory, total_workers):
             for tenant, other in (("a", "b"), ("b", "a")):
                 code, _ = home[other].infer("wrong-home", tenant=tenant, token=home[other].issuer.token(tenant))
                 check(code == 403, f"wrong home accepted tenant {tenant}: HTTP {code}")
-        rows = driver_rows(home, label, rate, seconds, directory)
+        rows = driver_rows(home, label, rate, seconds, directory, schedule)
         for _, lab in cells:
             lab.process("reconciler")
 
@@ -139,6 +141,8 @@ def trial(cell_count, label, rate, seconds, directory, total_workers):
         lag = {tenant: p95([row["scheduling_lag_ms"] for row in samples if row["steady"]])
                for tenant, samples in rows.items()}
         return {
+            "schedule": schedule,
+            "tenant_audit": audit(rows, {t: json.loads((directory/f"{label}-{t}.json").read_text()) for t in TENANTS}, proof),
             "trial": label, "cells": cell_count, "workers_per_cell": workers_per_cell, "offered": len(steady), "status_counts": dict(Counter(row["status"] for row in steady)),
             "rejections_by_reason": dict(Counter(row.get("error") or "unspecified" for row in steady if row["status"] == 429)),
             "qualified": len(qualified), "verified_completions_per_s": len(qualified) / seconds,
@@ -155,17 +159,22 @@ def main():
     parser.add_argument("--rate", type=int, default=12, help="offered requests per second per tenant")
     parser.add_argument("--seconds", type=int, default=6, help="steady seconds per trial")
     parser.add_argument("--total-workers", type=int, default=2, help="even gateway worker budget for both layouts")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--max-skew-ms", type=int, default=60, help="use 0 for simultaneous arrivals")
     parser.add_argument("--quick", action="store_true", help="run one paired comparison for a live screen share")
     parser.add_argument("--out", type=Path, default=Path("evidence/interview-scale"))
     args = parser.parse_args()
     if not 1 <= args.rate <= 100 or not 3 <= args.seconds <= 30 or args.total_workers not in range(2, 17, 2):
         parser.error("use a rate of 1–100 per tenant, a steady window of 3–30 seconds, and an even worker budget of 2–16")
+    if not 0 <= args.seed < 2**64 or not 0 <= args.max_skew_ms <= 500:
+        parser.error("seed must fit u64 and skew must be between 0 and 500 ms")
     args.out.mkdir(parents=True, exist_ok=False)
     order = [1, 2] if args.quick else [1, 2, 2, 1]
     print(f"Fixed workload: {2 * args.rate} offered/s per trial. Running cell counts {order}.", flush=True)
     results = []
     for index, cells in enumerate(order, start=1):
-        result = trial(cells, f"trial-{index}-cell-{cells}", args.rate, args.seconds, args.out, args.total_workers)
+        result = trial(cells, f"trial-{index}-cell-{cells}", args.rate, args.seconds, args.out, args.total_workers,
+                       plan(args.seed, (index - 1)//2, args.max_skew_ms))
         results.append(result)
         print(f"{cells} cell(s)  {result['verified_completions_per_s']:.1f} verified/s  "
               f"p95 {result['completion_p95_ms']} ms  HTTP {result['status_counts']}  "
@@ -173,6 +182,7 @@ def main():
     medians = {cells: median(row["verified_completions_per_s"] for row in results if row["cells"] == cells)
                for cells in (1, 2)}
     report = {
+        "seed": args.seed, "max_skew_ms": args.max_skew_ms,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(), "host": {"os": platform.system(), "cpu": platform.machine()},
         "scope": "One host, debug binaries, DynamoDB Local. Two-cell trials use separate tables and gateways with one shared model stub.",
         "per_tenant_offered_per_s": args.rate, "steady_seconds": args.seconds, "warmup_seconds": WARMUP,

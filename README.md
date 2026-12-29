@@ -2,6 +2,14 @@
 
 A student project that enforces tenant budget and physical-call concurrency across gateway replicas. Its normal local path uses Axum, a separate network provider, and the same DynamoDB transactions used by the AWS deployment. The Nova Micro adapter and the CloudWatch invocation evidence reader are enabled by the separate `live-bedrock` build feature.
 
+## Fair access under overload
+
+A test with two shared workers gave equally funded tenants 60 and 35 timely answers. Expired requests could still consume weighted turns. Workers now verify that a request is live before spending the turn, and a cancelled waiter releases capacity. The [investigation and reproduction guide](verification/scheduler.md) includes the controlled regression, six paired trials and the remaining capacity limit.
+
+- [Interactive comparison](demo/evidence/scheduler/comparison.html) · open locally in a browser
+- [Per-trial metrics](demo/evidence/scheduler/summary.json) · recompute with `python3 demo/replay_scheduler.py demo/evidence/scheduler`
+- [Scheduler tests](tests/scheduler.rs) · run `cargo test --locked --test scheduler`
+
 ## Run locally
 
 Install Docker with Compose. From this directory:

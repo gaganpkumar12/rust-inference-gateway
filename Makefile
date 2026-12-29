@@ -39,7 +39,11 @@ demo-budget-burst: build
 drill-recovery: build
 	$(PYTHON) tests/acceptance.py GatewayTests.test_uncertain_dispatch_is_never_reissued GatewayTests.test_timeout_after_charge_retains_and_later_settles_hold GatewayTests.test_lane_epoch_rejects_stale_reserve_but_allows_old_settle
 
-verify: test
+.PHONY: test-scheduler-evidence
+test-scheduler-evidence:
+	$(PYTHON) -m unittest discover -s demo -p 'test_*.py'
+
+verify: test test-scheduler-evidence
 	$(CARGO) fmt --check
 	$(CARGO) clippy --locked --all-targets -- -D warnings
 	docker compose config -q
