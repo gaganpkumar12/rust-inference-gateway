@@ -4,7 +4,7 @@ services:
     image: amazon/dynamodb-local:3.1.0
     mem_limit: 512m
     environment:
-      JAVA_TOOL_OPTIONS: -Xmx256m -XX:ActiveProcessorCount=2
+      JAVA_TOOL_OPTIONS: -Xmx256m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC
     command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
     ports: ["127.0.0.1:18000:8000"]
   prometheus:

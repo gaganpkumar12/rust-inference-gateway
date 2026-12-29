@@ -137,6 +137,7 @@ class Faults:
         self.drop_count = 0
         self.before_commit = False
         self.before_get = None
+        self.before_attempt_write = None
         faults = self
 
         class DynamoProxy(QuietHandler):
@@ -151,7 +152,10 @@ class Faults:
                     for operation in payload["TransactItems"]:
                         value = operation.get("Put", {}).get("Item", {}).get("value", {}).get("S")
                         if value:
-                            phase = json.loads(value).get("phase") or phase
+                            record = json.loads(value)
+                            phase = record.get("phase") or phase
+                            if record.get("phase") and faults.before_attempt_write:
+                                faults.before_attempt_write(record)
                 with faults.lock:
                     bypass = faults.before_commit and faults.drop_count > 0 and phase == faults.phase
                     if bypass:

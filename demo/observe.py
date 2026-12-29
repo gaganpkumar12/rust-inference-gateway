@@ -100,11 +100,11 @@ def exporter(values):
             thread.join()
 
 
-def run(n, rounds):
+def run(n, rounds, *, db_port=18000, binary=None, ready=None, record=None):
     cfg = route(n, "weighted")
-    os.environ.update(DYNAMODB_ENDPOINT="http://127.0.0.1:18000", TOKIO_WORKER_THREADS="2",
+    os.environ.update(DYNAMODB_ENDPOINT=f"http://127.0.0.1:{db_port}", TOKIO_WORKER_THREADS="2",
                       METRICS_LISTEN="127.0.0.1:19100", ADAPTIVE_ADMISSION="1",
-                      GATEWAY_BIN=str(ROOT/"target/debug/rust-inference-gateway"))
+                      GATEWAY_BIN=str(binary or ROOT/"target/debug/rust-inference-gateway"))
     lab = Lab(fairness=True, provider_timeout=1200, routing=cfg)
     card = json.loads(Path(lab.env["PRICE_CARD"]).read_text())
     values = dict(healthy=0, held_units=0, tenants=n)
@@ -113,6 +113,8 @@ def run(n, rounds):
     signal.signal(signal.SIGINT, lambda *_: stopped.set())
     sampling = Lock()
     with lab, exporter(values):
+        if ready is not None:
+            ready()
         lab.process("reconciler")
         seen = set()
         expected = Counter()
@@ -158,11 +160,27 @@ def run(n, rounds):
                               ledger_units=sum(settled.values()), provider_units=sum(expected.values()),
                               invalid_lanes=errors, receipts=len(sent), rounds=i+1)
                 print(json.dumps(dict(values, seed=seed, responses=responses)), flush=True)
+                if record is not None:
+                    record(lab, rows, dict(values, seed=seed, responses=responses))
                 if stopped.wait(2):
                     break
         finally:
             stopped.set()
             sampler.join(timeout=12)
+
+
+@contextmanager
+def lab_lock():
+    import fcntl
+    state = ROOT / ".local" / "observe.lock"
+    state.parent.mkdir(exist_ok=True)
+    with state.open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit("another observability lab is running")
+        (state.parent / "observe.stop").unlink(missing_ok=True)
+        yield
 
 
 if __name__ == "__main__":
@@ -173,13 +191,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if not 1 <= args.rounds <= 90:
         parser.error("use 1 to 90 rounds")
-    import fcntl
-    state = ROOT / ".local" / "observe.lock"
-    state.parent.mkdir(exist_ok=True)
-    with state.open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            parser.error("another observability lab is running")
-        (state.parent / "observe.stop").unlink(missing_ok=True)
+    with lab_lock():
         run(args.tenants, args.rounds)

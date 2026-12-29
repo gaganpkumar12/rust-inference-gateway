@@ -64,6 +64,75 @@ class GatewayTests(unittest.TestCase):
             self.assertEqual(balance["held"], 2 * (4 + 32))
             self.assertEqual(balance["available"] + balance["held"] + balance["settled"], 1000)
 
+    def test_uncontended_inference_read_budget(self):
+        with Lab() as lab, ExitStack() as stack:
+            faults = Faults(stack, lab.endpoint)
+            replica, _ = lab.start_gateway(DYNAMODB_ENDPOINT=faults.url)
+            reads, phases = [], []
+            faults.before_get = reads.append
+            faults.before_attempt_write = lambda record: phases.append(record["phase"])
+            answer = lab.infer("read-budget", base=replica)
+            self.assertEqual(answer[0], 200)
+            self.assertEqual(phases, ["reserved", "dispatch_started", "terminal"])
+            self.assertLessEqual(len(reads), 6)
+            self.assertEqual(lab.infer("read-budget"), answer)
+            self.assertEqual(len(lab.sent()), 1)
+
+    def test_cancel_wins_after_funding_before_dispatch_write(self):
+        with Lab() as lab, ExitStack() as stack, ThreadPoolExecutor(1) as pool:
+            faults = Faults(stack, lab.endpoint)
+            replica, _ = lab.start_gateway(DYNAMODB_ENDPOINT=faults.url)
+            reached, resume = Event(), Event()
+
+            def pause(record):
+                if record["phase"] == "dispatch_started":
+                    reached.set()
+                    resume.wait(5)
+
+            faults.before_attempt_write = pause
+            future = pool.submit(lab.infer, "cancel-at-dispatch", base=replica)
+            try:
+                self.assertTrue(reached.wait(5))
+                code, pending = lab.infer("cancel-at-dispatch")
+                self.assertEqual(code, 202)
+                attempt = lab.status(pending)[1]["attempts"][0]["attempt_id"]
+                self.assertEqual(lab.admin(f"a/attempts/{attempt}/cancel", {}, "POST")[0], 204)
+            finally:
+                resume.set()
+            self.assertEqual(future.result(timeout=10)[0], 502)
+            self.assertFalse(lab.sent())
+            self.assertEqual(lab.admin("a/lanes/0")[1]["active_slots"], 0)
+
+    def test_replica_settles_during_optimistic_write(self):
+        with Lab() as lab, ExitStack() as stack, ThreadPoolExecutor(1) as pool:
+            faults = Faults(stack, lab.endpoint)
+            replica, _ = lab.start_gateway(DYNAMODB_ENDPOINT=faults.url)
+            reached, resume = Event(), Event()
+            ids = []
+
+            def pause(record):
+                if record["phase"] == "terminal" and not ids:
+                    ids.append(record["id"])
+                    reached.set()
+                    resume.wait(5)
+
+            faults.before_attempt_write = pause
+            future = pool.submit(lab.infer, "settle-race", base=replica)
+            try:
+                self.assertTrue(reached.wait(5))
+                attempt, = ids
+                evidence = json.loads((lab.journal / f"{attempt}.json").read_text())
+                self.assertEqual(lab.admin(f"a/attempts/{attempt}/evidence", evidence, "POST")[0], 204)
+            finally:
+                resume.set()
+            code, response = future.result(timeout=10)
+            self.assertEqual(code, 200)
+            self.assertEqual(lab.infer("settle-race"), (200, response))
+            self.assertEqual(lab.sent(), {attempt})
+            lane = lab.admin("a/lanes/0")[1]
+            self.assertEqual(lane["active_slots"], 0)
+            self.assertEqual(next(iter(lane["periods"].values()))["settled"], 26)
+
     def test_lost_reserve_response_reloads_the_same_attempt(self):
         with Lab() as lab, ExitStack() as stack:
             faults = Faults(stack, lab.endpoint)

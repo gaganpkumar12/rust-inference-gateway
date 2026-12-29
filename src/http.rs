@@ -425,7 +425,7 @@ async fn execute(
         admission_ms = start.elapsed().as_secs_f64() * 1000.0,
         "admission read and write"
     );
-    let attempt = match reservation {
+    let mut funding = match reservation {
         Reservation::Existing(record) => return logical_result(app, tenant, record).await,
         Reservation::Pending => {
             return Ok(reply(
@@ -437,15 +437,22 @@ async fn execute(
         }
         Reservation::Funded(attempt) => attempt,
     };
+    let attempt_id = funding.attempt().id.clone();
     if !app.accepting.load(Ordering::Relaxed) {
-        let _ = app.store.cancel(tenant, &attempt.id).await;
+        let _ = app.store.cancel(tenant, &attempt_id).await;
         return Ok(reply(StatusCode::ACCEPTED, &id, "pending", None));
     }
+    let dispatch_start = Instant::now();
     let dispatch = app
         .store
-        .mark_dispatch(&attempt)
-        .instrument(tracing::info_span!("mark_dispatch", attempt_id = %attempt.id))
+        .mark_dispatch(&mut funding)
+        .instrument(tracing::info_span!("mark_dispatch", attempt_id = %attempt_id))
         .await;
+    tracing::debug!(
+        dispatch_ms = dispatch_start.elapsed().as_secs_f64() * 1000.0,
+        "dispatch write"
+    );
+    let attempt = funding.attempt();
     if matches!(dispatch, Err(StoreError::ProviderQuota)) {
         app.store.cancel(tenant, &attempt.id).await?;
         return Err(StoreError::ProviderQuota.into());
@@ -455,7 +462,7 @@ async fn execute(
         let observation = tokio::time::timeout(
             app.provider_timeout,
             app.provider
-                .invoke(&attempt, input)
+                .invoke(attempt, input)
                 .instrument(tracing::info_span!("provider_invoke", attempt_id = %attempt.id)),
         )
         .await;
@@ -469,13 +476,21 @@ async fn execute(
         tracing::debug!(attempt_id = %attempt.id, provider_ms = started.elapsed().as_secs_f64() * 1000.0, observed, "provider outcome");
         match observation {
             Ok(Ok(evidence)) => {
-                if app
+                let settle_start = Instant::now();
+                let settlement = app
                     .store
-                    .observe(tenant, &attempt.id, &evidence)
+                    .settle_dispatch(&funding, &evidence)
                     .instrument(tracing::info_span!("settle", attempt_id = %attempt.id))
-                    .await
-                    .is_err()
-                {
+                    .await;
+                tracing::debug!(
+                    settle_ms = settle_start.elapsed().as_secs_f64() * 1000.0,
+                    "settlement write"
+                );
+                if let Ok(Some(result)) = settlement {
+                    // The canonical result was part of the acknowledged transaction.
+                    return Ok(reply(StatusCode::OK, &id, "completed", Some(result)));
+                }
+                if settlement.is_err() {
                     tracing::warn!(attempt_id = %attempt.id, "settlement pending");
                     // A known response remains in this worker for a few bounded durable retries.
                     for delay in [25, 100, 400] {

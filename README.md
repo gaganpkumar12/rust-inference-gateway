@@ -8,6 +8,12 @@ Run `make observe` on Docker Desktop for Mac and open [Grafana](http://127.0.0.1
 
 [Operating guide and measurements](verification/observability.md) · [Live capture](demo/evidence/observability/live.png) · [Dashboard JSON](observability/dashboards/live.json)
 
+## Missing responses and starvation
+
+On an 8 GiB M1 Mac, the gateway cut uncontended DynamoDB reads from 12 to 6. Replaying the same 3,500 offers with the updated gateway and a lighter local JVM raised steady throughput from 18.63 to 21.48 timely responses/s. All ten tenants improved and start-gap episodes fell from six to one. Both desktop runs had zero missing responses. A separate slow-read test reproduced missed replies on the original gateway and verified recovery with the same client deadline.
+
+[Incident analysis, limitations and reproduction](verification/dispatch.md) · [Before and after evidence](demo/evidence/dispatch)
+
 ## Fair access under overload
 
 A test with two shared workers gave equally funded tenants 60 and 35 timely answers. Expired requests could still consume weighted turns. Workers now verify that a request is live before spending the turn, and a cancelled waiter releases capacity. The [investigation and reproduction guide](verification/scheduler.md) includes the controlled regression, six paired trials and the remaining capacity limit.

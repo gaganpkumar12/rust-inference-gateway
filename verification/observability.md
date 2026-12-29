@@ -55,3 +55,5 @@ On an 8 GB M1 Mac, five bursts offered 3,500 requests including warm-up. The dri
 | Enterprise | 232 | 253 | 89 | 18 | 11 | 3 |
 
 [Recorded bursts and Prometheus snapshots](../demo/evidence/observability/ten-tenants.json) include startup contention. This is an overload demonstration, not a controlled throughput comparison. The screenshot shows an intermediate burst. The final counters use the last sample for each series in a 10-second range after drain. Peaks use the recorded run window and need not coincide. Recheck the accounting with `python3 -m unittest discover -s demo -p test_observe.py`. Run `cargo test --locked` for scheduler metrics and isolation tests.
+
+The [follow-up investigation](dispatch.md) separates this historical run from matched replays, a capped database reproduction and a controlled slow-read test. New runs use the lighter DynamoDB Local JVM configuration.

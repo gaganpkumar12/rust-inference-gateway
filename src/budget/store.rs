@@ -73,9 +73,22 @@ pub struct ReserveCommand<'a> {
 }
 
 pub enum Reservation {
-    Funded(Box<Attempt>),
+    Funded(Box<Funding>),
     Existing(Request),
     Pending,
+}
+
+/// Only a successful reservation (or a strongly consistent reload of its nonce)
+/// can create this handle. These are expected revisions, never a lease on the rows.
+pub struct Funding {
+    attempt: Row<Attempt>,
+    request: Option<Row<Request>>,
+}
+
+impl Funding {
+    pub fn attempt(&self) -> &Attempt {
+        &self.attempt.data
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -189,11 +202,15 @@ impl Store {
             .map(|row| row.data))
     }
 
-    pub async fn enabled(&self, request: &str) -> Result<(), StoreError> {
-        let at = now();
+    fn check_window(&self, at: u64) -> Result<(), StoreError> {
         if at < self.card.activates_at || at >= self.card.expires_at {
             return Err(StoreError::Closed);
         }
+        Ok(())
+    }
+
+    pub async fn enabled(&self, request: &str) -> Result<(), StoreError> {
+        self.check_window(now())?;
         let (fence, retired) = self.admission_keys(request);
         let (blocked, retired) = tokio::try_join!(
             self.db.get::<Fence>(&fence),
@@ -333,7 +350,13 @@ impl Store {
             if at >= cmd.quote.expires_at || cmd.quote.card != self.card.version {
                 return Err(StoreError::Closed);
             }
-            self.enabled(cmd.request).await?;
+            // The HTTP preflight already checked the model. Both fences are
+            // checked atomically in every write below. Re-read on conflict to
+            // distinguish a newly closed gate from a lane revision race.
+            self.check_window(now())?;
+            if step > 0 {
+                self.enabled(cmd.request).await?;
+            }
             lane.reserve(period, cmd.generation, cmd.quote.maximum)?;
             request.attempts.push(attempt_id.clone());
             let attempt = Attempt {
@@ -373,13 +396,27 @@ impl Store {
             match self.db.write(writes).await {
                 Ok(()) => {
                     tracing::debug!(request_id = %attempt.request, attempt_id = %attempt.id, "funded");
-                    return Ok(Reservation::Funded(Box::new(attempt)));
+                    return Ok(Reservation::Funded(Box::new(Funding {
+                        attempt: Row {
+                            rev: 1,
+                            data: attempt,
+                        },
+                        // Dynamo::put installs revision one on an absent key.
+                        // A retry must re-read the canonical result of its siblings.
+                        request: revision.is_none().then_some(Row {
+                            rev: 1,
+                            data: request,
+                        }),
+                    })));
                 }
                 Err(WriteError::Conflict) => backoff(step).await,
                 Err(WriteError::Unknown) => {
                     // The nonce identifies this worker's admission. Only a later confirmed dispatch CAS allows sending.
-                    return match self.attempt(cmd.tenant, &attempt_id).await {
-                        Ok(Some(committed)) => Ok(Reservation::Funded(Box::new(committed))),
+                    return match self.db.get::<Attempt>(&attempt_pk).await {
+                        Ok(Some(committed)) => Ok(Reservation::Funded(Box::new(Funding {
+                            attempt: committed,
+                            request: None,
+                        }))),
                         _ => Ok(Reservation::Pending),
                     };
                 }
@@ -389,19 +426,16 @@ impl Store {
         Err(StoreError::Uncertain)
     }
 
-    pub async fn mark_dispatch(&self, funded: &Attempt) -> Result<bool, StoreError> {
-        let pk = attempt_key(&funded.tenant, &funded.id);
+    pub async fn mark_dispatch(&self, funded: &mut Funding) -> Result<bool, StoreError> {
+        // The conditional put below is the authority. Cancellation between
+        // reserve and dispatch changes the revision and prevents the send.
         let Row {
             rev,
             data: mut attempt,
-        } = self
-            .db
-            .get::<Attempt>(&pk)
-            .await?
-            .ok_or(StoreError::Missing)?;
+        } = funded.attempt.clone();
+        let pk = attempt_key(&attempt.tenant, &attempt.id);
         let at = now();
         if attempt.phase != Phase::Reserved
-            || attempt.generation != funded.generation
             || at >= attempt.quote.expires_at
             || attempt.provider != self.provider
         {
@@ -422,7 +456,13 @@ impl Store {
             }
             // A read after an uncertain acknowledgment never authorizes a send.
             match self.db.write(writes).await {
-                Ok(()) => return Ok(true),
+                Ok(()) => {
+                    funded.attempt = Row {
+                        rev: rev + 1,
+                        data: attempt,
+                    };
+                    return Ok(true);
+                }
                 Err(WriteError::Conflict) if self.live_quota.is_some() => {
                     let current = self.db.get::<Attempt>(&pk).await?;
                     if current.is_none_or(|row| row.rev != rev) || now() >= attempt.quote.expires_at
@@ -606,6 +646,31 @@ impl Store {
         evidence: &Evidence,
         actor: Option<&str>,
     ) -> Result<(), StoreError> {
+        self.apply_evidence(tenant, id, evidence, actor, None)
+            .await
+            .map(|_| ())
+    }
+
+    /// Use our own acknowledged dispatch once. A failed write discards
+    /// these snapshots, including on an unknown commit outcome.
+    pub(crate) async fn settle_dispatch(
+        &self,
+        funding: &Funding,
+        evidence: &Evidence,
+    ) -> Result<Option<ResultRecord>, StoreError> {
+        let a = funding.attempt();
+        self.apply_evidence(&a.tenant, &a.id, evidence, None, Some(funding))
+            .await
+    }
+
+    async fn apply_evidence(
+        &self,
+        tenant: &str,
+        id: &str,
+        evidence: &Evidence,
+        actor: Option<&str>,
+        funding: Option<&Funding>,
+    ) -> Result<Option<ResultRecord>, StoreError> {
         if evidence.correlation != id
             || evidence
                 .provider_id
@@ -617,14 +682,18 @@ impl Store {
         }
         let attempt_pk = attempt_key(tenant, id);
         for step in 0..16 {
+            let snapshot = funding.filter(|_| step == 0);
             let Row {
                 rev,
                 data: mut attempt,
-            } = self
-                .db
-                .get::<Attempt>(&attempt_pk)
-                .await?
-                .ok_or(StoreError::Missing)?;
+            } = match snapshot {
+                Some(handle) => handle.attempt.clone(),
+                None => self
+                    .db
+                    .get::<Attempt>(&attempt_pk)
+                    .await?
+                    .ok_or(StoreError::Missing)?,
+            };
             if matches!(attempt.phase, Phase::Reserved | Phase::Cancelled) {
                 return Err(StoreError::Evidence);
             }
@@ -729,15 +798,20 @@ impl Store {
                 }
             }
             let mut writes = Vec::new();
+            let mut committed_result = None;
             if let Some(result) = result {
                 let request_pk = request_key(tenant, &attempt.request);
-                let mut request = self
-                    .db
-                    .get::<Request>(&request_pk)
-                    .await?
-                    .ok_or(StoreError::Missing)?;
+                let mut request = match snapshot.and_then(|handle| handle.request.as_ref()) {
+                    Some(known) => known.clone(),
+                    None => self
+                        .db
+                        .get::<Request>(&request_pk)
+                        .await?
+                        .ok_or(StoreError::Missing)?,
+                };
                 if request.data.canonical.is_none() {
-                    request.data.canonical = Some(result);
+                    request.data.canonical = Some(result.clone());
+                    committed_result = Some(result);
                     writes.push(self.db.put(
                         &request_pk,
                         Some(request.rev),
@@ -773,7 +847,7 @@ impl Store {
                 tracing::error!(attempt_id = id, card = %attempt.quote.card, "usage exceeded reserved contract");
             }
             if writes.is_empty() && !settled && !release_slot && !changed_provider && !new_usage {
-                return Ok(());
+                return Ok(None);
             }
             if attempt.cost == Cost::Held || attempt.slot_held {
                 attempt.phase = Phase::Ambiguous;
@@ -795,7 +869,7 @@ impl Store {
             match self.db.write(writes).await {
                 Ok(()) => {
                     tracing::debug!(request_id = %attempt.request, attempt_id = id, settled, release_slot, "evidence recorded");
-                    return Ok(());
+                    return Ok(committed_result);
                 }
                 Err(WriteError::Conflict | WriteError::Unknown) => backoff(step).await,
                 Err(error) => return Err(error.into()),

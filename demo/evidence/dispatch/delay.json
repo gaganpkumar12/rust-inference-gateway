@@ -1,0 +1,79 @@
+{
+  "samples": [
+    {
+      "version": "before",
+      "delay_ms": 0,
+      "gets": 12,
+      "status": 200,
+      "client_ms": 555.6,
+      "server_ms": 546.8,
+      "replay": 200
+    },
+    {
+      "version": "after",
+      "delay_ms": 0,
+      "gets": 6,
+      "status": 200,
+      "client_ms": 531.0,
+      "server_ms": 527.2,
+      "replay": 200
+    },
+    {
+      "version": "after",
+      "delay_ms": 240,
+      "gets": 6,
+      "status": 200,
+      "client_ms": 1536.7,
+      "server_ms": 1534.8,
+      "replay": 200
+    },
+    {
+      "version": "before",
+      "delay_ms": 240,
+      "gets": 12,
+      "status": 0,
+      "client_ms": 2501.9,
+      "server_ms": 2811.4,
+      "replay": 200
+    },
+    {
+      "version": "before",
+      "delay_ms": 240,
+      "gets": 12,
+      "status": 0,
+      "client_ms": 2502.4,
+      "server_ms": 2817.3,
+      "replay": 200
+    },
+    {
+      "version": "after",
+      "delay_ms": 240,
+      "gets": 6,
+      "status": 200,
+      "client_ms": 1511.8,
+      "server_ms": 1508.6,
+      "replay": 200
+    },
+    {
+      "version": "after",
+      "delay_ms": 240,
+      "gets": 6,
+      "status": 200,
+      "client_ms": 1559.7,
+      "server_ms": 1557.8,
+      "replay": 200
+    },
+    {
+      "version": "before",
+      "delay_ms": 240,
+      "gets": 12,
+      "status": 0,
+      "client_ms": 2501.5,
+      "server_ms": 2915.4,
+      "replay": 200
+    }
+  ],
+  "sends": 8,
+  "settled": 256,
+  "deadline_ms": 2500
+}

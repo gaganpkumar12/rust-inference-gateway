@@ -232,10 +232,12 @@ async fn main() -> anyhow::Result<()> {
             error: None,
         };
         if lag_ms >= manifest.deadline_ms {
+            sample.error = Some("driver_lag".into());
             sender.send(sample).await?;
             continue;
         }
         let Ok(permit) = Arc::clone(&permits).try_acquire_owned() else {
+            sample.error = Some("driver_capacity".into());
             sender.send(sample).await?;
             continue;
         };
@@ -251,19 +253,35 @@ async fn main() -> anyhow::Result<()> {
         let sender = sender.clone();
         tokio::spawn(async move {
             let _permit = permit;
-            let _ = tokio::time::timeout_at(cutoff, async {
-                if let Ok(response) = request.send().await {
-                    sample.status = response.status().as_u16();
-                    if let Ok(response) = response.json::<Inference>().await {
-                        sample.request_id = response.request_id;
-                        sample.error = response.error.map(|error| error.code);
-                        if response.state.as_deref() == Some("completed") {
-                            sample.attempt_id = response.result.map(|result| result.attempt_id);
-                        }
+            // Keep the cutoff relative to the scheduled offer, including driver lag.
+            // A transport failure, a late body and a request never sent are distinct.
+            let outcome = tokio::time::timeout_at(cutoff, async {
+                let response = request.send().await.map_err(|e| {
+                    if e.is_connect() {
+                        "connect_error"
+                    } else {
+                        "send_error"
                     }
+                })?;
+                sample.status = response.status().as_u16();
+                let response = response
+                    .json::<Inference>()
+                    .await
+                    .map_err(|_| "invalid_response")?;
+                sample.request_id = response.request_id;
+                sample.error = response.error.map(|error| error.code);
+                if response.state.as_deref() == Some("completed") {
+                    sample.attempt_id = response.result.map(|result| result.attempt_id);
                 }
+                Ok::<_, &str>(())
             })
             .await;
+            match outcome {
+                Ok(Ok(())) => {}
+                Ok(Err(reason)) => sample.error = Some(reason.into()),
+                Err(_) if sample.status == 0 => sample.error = Some("headers_deadline".into()),
+                Err(_) => sample.error = Some("body_deadline".into()),
+            }
             sample.end_to_end_ms = millis(scheduled.elapsed());
             let _ = sender.send(sample).await;
         });
