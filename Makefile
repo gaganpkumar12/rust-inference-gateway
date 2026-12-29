@@ -114,6 +114,8 @@ observe:
 
 observe-check:
 	$(PYTHON) demo/check_observe.py
+	curl -fsS http://127.0.0.1:19100/metrics | $(OBS_STACK) exec -T prometheus promtool check metrics
+	curl -fsS http://127.0.0.1:19101/metrics | $(OBS_STACK) exec -T prometheus promtool check metrics
 
 observe-down:
 	@mkdir -p .local && touch .local/observe.stop

@@ -14,6 +14,24 @@ from tiers import ROOT, SEEDS, SECONDS, route, workload
 from scale import Lab, driver_rows, until
 
 
+HELP = {
+    "healthy": "One after a complete comparison with no subsequent collection failure.",
+    "held_units": "Synthetic units held for in-flight work at the last lane sample.",
+    "tenants": "Configured tenant count for this run.",
+    "checked_timestamp_seconds": "Unix time of the most recent complete comparison.",
+    "gap_units": "Sum of absolute tenant-level differences after drain, in synthetic units.",
+    "ledger_units": "Cumulative settled and overage units at the last drain.",
+    "provider_units": "Cumulative units independently priced from provider receipts.",
+    "invalid_lanes": "Lanes with overage or a conservation error at the last drain.",
+    "receipts": "Physical sends with terminal evidence at the last drain.",
+    "rounds": "Completed load and reconciliation rounds in this run.",
+    "client_no_response": "Offers without an HTTP response in the last complete burst.",
+    "client_ok": "HTTP 200 responses received in the last complete burst.",
+    "client_offered": "Requests scheduled in the last complete burst including warm-up.",
+    "client_rejected": "HTTP 429 responses received in the last complete burst.",
+}
+
+
 def ledger(lab, cfg):
     settled = Counter()
     held = active = errors = 0
@@ -60,7 +78,8 @@ def exporter(values):
             if self.path != "/metrics":
                 self.send_error(404)
                 return
-            body = "".join(f"# TYPE gateway_billing_{k} gauge\ngateway_billing_{k} {v}\n"
+            body = "".join(f"# HELP gateway_billing_{k} {HELP[k]}\n"
+                           f"# TYPE gateway_billing_{k} gauge\ngateway_billing_{k} {v}\n"
                            for k, v in values.copy().items()).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; version=0.0.4")
