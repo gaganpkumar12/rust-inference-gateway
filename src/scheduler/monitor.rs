@@ -15,6 +15,9 @@ pub(crate) struct Snapshot {
 }
 
 pub(super) struct Monitor {
+    index: usize,
+    active: usize,
+    empty_since: Option<Instant>,
     demand: Option<(Instant, Instant)>,
     loans: IntCounter,
     events: IntCounter,
@@ -34,6 +37,12 @@ impl Monitor {
         {
             self.unserved.inc();
             *counted = true;
+        }
+        self.active = active;
+        if waiting {
+            self.empty_since = None;
+        } else {
+            self.empty_since.get_or_insert(now);
         }
         if waiting && active == 0 {
             self.unserved_since.get_or_insert((now, false));
@@ -62,6 +71,14 @@ impl Monitor {
                 && (waiting || last.duration_since(first) >= WINDOW)
         });
         if starved && !self.counted {
+            // Capture the state before a new offer enters the queue. The
+            // anonymous index is diagnostic only, never a Prometheus label.
+            if let Some((first, _)) = self.demand {
+                tracing::debug!(target: "start_gaps", index = self.index, active = self.active,
+                    gap_ms = now.duration_since(first).as_millis() as u64,
+                    empty_ms = self.empty_since.map_or(0, |at| now.duration_since(at.max(first)).as_millis() as u64),
+                    "start gap");
+            }
             self.events.inc();
             self.counted = true;
         }
@@ -81,10 +98,13 @@ impl Monitor {
 impl Scheduler {
     pub(crate) fn monitor(&self, metrics: &Metrics) {
         let mut queues = self.inner.queues.lock().expect("scheduler mutex");
-        for t in &mut queues.tenants {
+        for (index, t) in queues.tenants.iter_mut().enumerate() {
             let tier = TIERS[tier_index(t.weight)];
             metrics.initialize(tier);
             t.monitor = Some(Monitor {
+                index,
+                active: t.active,
+                empty_since: t.waiting.is_empty().then(Instant::now),
                 demand: None,
                 unserved: metrics.unserved.with_label_values(&[tier]),
                 unserved_since: None,
@@ -123,6 +143,9 @@ mod tests {
 
     fn probe() -> Monitor {
         Monitor {
+            index: 0,
+            active: 0,
+            empty_since: None,
             demand: None,
             loans: IntCounter::new("loans", "loans").unwrap(),
             unserved: IntCounter::new("unserved", "unserved").unwrap(),

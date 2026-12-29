@@ -12,7 +12,11 @@ use crate::{
 };
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
-use std::time::Duration;
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 use uuid::Uuid;
 
 // Keep model-wide fences spread across independently addressed DynamoDB items.
@@ -83,6 +87,7 @@ pub enum Reservation {
 pub struct Funding {
     attempt: Row<Attempt>,
     request: Option<Row<Request>>,
+    lane_revision: Option<u64>,
 }
 
 impl Funding {
@@ -106,8 +111,31 @@ struct PolicyEvent<'a> {
     at: u64,
 }
 
+/// One-use snapshots of successful lane writes, scoped to a single store.
+/// Never serve reads or authorize a send from these. Each proposed mutation
+/// still carries the lane revision in the same DynamoDB transaction.
+#[derive(Clone, Default)]
+pub struct LaneHints(Arc<Mutex<HashMap<String, Row<Account>>>>);
+
+impl LaneHints {
+    fn take(&self, key: &str) -> Option<Row<Account>> {
+        self.0.lock().expect("lane hints").remove(key)
+    }
+
+    fn remember(&self, key: String, previous: u64, data: Account) {
+        // Dynamo::put already checked the increment before sending the write.
+        let rev = previous + 1;
+        let mut hints = self.0.lock().expect("lane hints");
+        // Full caches can skip a hint. Out-of-order replies can't replace a newer row.
+        if hints.len() < 1024 && hints.get(&key).is_none_or(|known| known.rev < rev) {
+            hints.insert(key, Row { rev, data });
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct Store {
+    pub lane_hints: LaneHints,
     pub db: Dynamo,
     pub card: PriceCard,
     pub provider: String,
@@ -314,7 +342,15 @@ impl Store {
             // conditional put. A concurrent winner forces a fresh read below.
             // Explicit retries always need the full previous request.
             let optimistic = step == 0 && cmd.retry_of.is_none();
-            let (request, lane) = if optimistic {
+            let hint = if optimistic {
+                self.lane_hints.take(&lane_pk)
+            } else {
+                None
+            };
+            let hinted = hint.is_some();
+            let (request, lane) = if hinted {
+                (None, hint)
+            } else if optimistic {
                 (None, self.db.get::<Account>(&lane_pk).await?)
             } else {
                 tokio::try_join!(
@@ -373,6 +409,10 @@ impl Store {
                 self.enabled(cmd.request).await?;
             }
             if let Err(error) = lane.reserve(period, cmd.generation, cmd.quote.maximum) {
+                // An old limit, hold or generation cannot justify a rejection.
+                if hinted {
+                    continue;
+                }
                 // A duplicate may have taken the last slot after preflight.
                 // Replay its result rather than reporting a capacity failure.
                 if optimistic && let Some(existing) = self.request(cmd.tenant, cmd.request).await? {
@@ -420,8 +460,10 @@ impl Store {
             ];
             match self.db.write(writes).await {
                 Ok(()) => {
+                    self.lane_hints.remember(lane_pk, rev, lane);
                     tracing::debug!(request_id = %attempt.request, attempt_id = %attempt.id, "funded");
                     return Ok(Reservation::Funded(Box::new(Funding {
+                        lane_revision: Some(rev + 1),
                         attempt: Row {
                             rev: 1,
                             data: attempt,
@@ -439,6 +481,7 @@ impl Store {
                     // The nonce identifies this worker's admission. Only a later confirmed dispatch CAS allows sending.
                     return match self.db.get::<Attempt>(&attempt_pk).await {
                         Ok(Some(committed)) => Ok(Reservation::Funded(Box::new(Funding {
+                            lane_revision: None,
                             attempt: committed,
                             request: None,
                         }))),
@@ -732,11 +775,19 @@ impl Store {
                 attempt.provider_id.clone_from(&evidence.provider_id);
             }
             let lane_pk = lane_key(tenant, attempt.lane);
-            let mut lane = self
-                .db
-                .get::<Account>(&lane_pk)
-                .await?
-                .ok_or(StoreError::Missing)?;
+            // Only reuse this attempt's own acknowledged reservation. A
+            // competing writer, retry or ambiguous commit takes the read path.
+            let hint = snapshot
+                .and_then(|f| f.lane_revision)
+                .and_then(|rev| self.lane_hints.take(&lane_pk).filter(|row| row.rev == rev));
+            let mut lane = match hint {
+                Some(row) => row,
+                None => self
+                    .db
+                    .get::<Account>(&lane_pk)
+                    .await?
+                    .ok_or(StoreError::Missing)?,
+            };
             let release_slot = evidence.ended && attempt.slot_held;
             if release_slot {
                 lane.data.end_execution()?;
@@ -893,6 +944,9 @@ impl Store {
             writes.push(self.attempt_write(&attempt_pk, Some(rev), &attempt)?);
             match self.db.write(writes).await {
                 Ok(()) => {
+                    if funding.is_some() && (settled || release_slot) {
+                        self.lane_hints.remember(lane_pk, lane.rev, lane.data);
+                    }
                     tracing::debug!(request_id = %attempt.request, attempt_id = id, settled, release_slot, "evidence recorded");
                     return Ok(committed_result);
                 }

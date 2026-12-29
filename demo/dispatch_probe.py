@@ -89,11 +89,15 @@ def counters(text, name):
 
 def trace(path):
     results = defaultdict(dict)
+    gaps = []
     for line in path.read_text().splitlines():
         if not line.startswith("{"):
             continue
         event = json.loads(line)
         fields = event["fields"]
+        if event.get("target") == "start_gaps":
+            gaps.append({key: fields[key] for key in ("index", "active", "gap_ms", "empty_ms")})
+            continue
         request = fields.get("request_id") or next(
             (s["request_id"] for s in event.get("spans", []) if "request_id" in s), None
         )
@@ -105,7 +109,7 @@ def trace(path):
                     if k.endswith("_ms") or k in ("http_status", "attempt_id", "settled")
                 }
             )
-    return results
+    return results, gaps
 
 
 def summarize(bursts, samples):
@@ -162,7 +166,7 @@ def measure(args):
         (folder / "gateway-load").symlink_to(driver)
         os.environ.update(
             LAB_LOG_DIR=tmp,
-            LAB_RUST_LOG="warn,rust_inference_gateway::http=debug,rust_inference_gateway::budget=debug,tiers=debug",
+            LAB_RUST_LOG="warn,rust_inference_gateway::http=debug,rust_inference_gateway::budget=debug,tiers=debug,start_gaps=debug",
         )
         bursts, samples = [], []
 
@@ -177,7 +181,10 @@ def measure(args):
                 values["unserved"] = unserved
             if len(values["starvation"]) != 3 or values["gap_units"] or values["invalid_lanes"]:
                 raise RuntimeError("missing metrics or billing mismatch")
-            logs = trace(next(folder.glob("gateway-*.log")))
+            logs, gaps = trace(next(folder.glob("gateway-*.log")))
+            # The file spans all bursts. Keep only newly observed events.
+            previous = sum(len(b["gap_events"]) for b in bursts)
+            values["gap_events"] = gaps[previous:]
             for tenant, offers in sorted(rows.items()):
                 for r in sorted(offers, key=lambda o: o["ordinal"]):
                     key = f"live-{len(bursts)}-{tenant}-{r['ordinal']}"

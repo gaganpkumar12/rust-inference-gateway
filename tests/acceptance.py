@@ -92,6 +92,43 @@ class GatewayTests(unittest.TestCase):
             self.assertEqual(lab.infer("read-budget"), answer)
             self.assertEqual(len(lab.sent()), 1)
 
+    def test_warm_lane_uses_one_read_and_respects_remote_limit_changes(self):
+        with Lab() as lab, ExitStack() as stack:
+            proxy = Faults(stack, lab.endpoint)
+            replica, _ = lab.start_gateway(DYNAMODB_ENDPOINT=proxy.url)
+            reads = []
+            proxy.before_get = reads.append
+            self.assertEqual(lab.infer("prime", base=replica)[0], 200)
+            self.assertEqual(len(reads), 2)
+            reads.clear()
+            self.assertEqual(lab.infer("warm", base=replica)[0], 200)
+            self.assertEqual(len(reads), 1)
+            self.assertIn("#REQ#", reads[0])
+            # A stale positive hint cannot authorize a send. Another replica
+            # closes the lane and its new revision must win at commit time.
+            limits = dict(generation=1, budget_units=1000, slots=0)
+            self.assertEqual(lab.admin("a/lanes/0", limits, "PUT")[0], 200)
+            self.assertEqual(lab.infer("blocked", base=replica)[0], 429)
+            self.assertEqual(len(lab.sent()), 2)
+            self.assertEqual(lab.admin("a/lanes/0")[1]["active_slots"], 0)
+
+    def test_stale_lane_cannot_reject_after_another_replica_released_capacity(self):
+        with Lab() as lab, ExitStack() as stack:
+            proxy = Faults(stack, lab.endpoint)
+            replica, _ = lab.start_gateway(DYNAMODB_ENDPOINT=proxy.url)
+            limits = dict(generation=1, budget_units=1000, slots=1)
+            self.assertEqual(lab.admin("a/lanes/0", limits, "PUT")[0], 200)
+            code, pending = lab.infer("ongoing", "unresolved one", base=replica)
+            self.assertEqual(code, 202)
+            attempt = lab.status(pending)[1]["attempts"][0]["attempt_id"]
+            evidence = dict(correlation=attempt, ended=True, outcome={"type": "proven_zero"})
+            self.assertEqual(lab.admin(f"a/attempts/{attempt}/evidence", evidence, "POST")[0], 204)
+            reads = []
+            proxy.before_get = reads.append
+            self.assertEqual(lab.infer("released", base=replica)[0], 200)
+            self.assertTrue(any("#LANE#" in key for key in reads))
+            self.assertEqual(len(lab.sent()), 2)
+
     def test_cancel_wins_after_funding_before_dispatch_write(self):
         with Lab() as lab, ExitStack() as stack, ThreadPoolExecutor(1) as pool:
             faults = Faults(stack, lab.endpoint)

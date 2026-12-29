@@ -134,6 +134,7 @@ async fn main() -> anyhow::Result<()> {
         None
     };
     let store = Store {
+        lane_hints: Default::default(),
         db,
         card,
         provider: provider.name().into(),
