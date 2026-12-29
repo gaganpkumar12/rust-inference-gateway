@@ -10,6 +10,14 @@ A test with two shared workers gave equally funded tenants 60 and 35 timely answ
 - [Per-trial metrics](demo/evidence/scheduler/summary.json) · recompute with `python3 demo/replay_scheduler.py demo/evidence/scheduler`
 - [Scheduler tests](tests/scheduler.rs) · run `cargo test --locked --test scheduler`
 
+## Adaptive admission
+
+With two shared workers and the same 150 ms queue deadline, four paired tests on an 8 GB Mac recorded **808 → 534 queue timeouts** across 1,152 offers per mode. Adaptive admission returned 256 early refusals. Timely answers increased from 344 to 362, split 181 / 181. The local provider was synthetic.
+
+The gateway estimates when a worker can start the next request. If all workers look too busy, it can refuse before enqueueing. Tenants below their weighted active share bypass that prediction. The gateway returns HTTP 429 with `admission_rejected` for an early refusal or `queue_timeout` for an expired wait. Set `ADAPTIVE_ADMISSION=0` at gateway startup to disable prediction.
+
+[Results and tradeoffs](verification/admission.md) · [Scorecard](demo/evidence/admission/comparison.html) · [Replay the evidence](demo/replay_admission.py)
+
 ## Run locally
 
 Install Docker with Compose. From this directory:

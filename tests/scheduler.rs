@@ -192,3 +192,94 @@ async fn drain_is_woken_when_only_stale_work_remains() {
     assert_eq!(abandoned.await, Err(QueueError::Expired));
     assert_eq!(s.run("a", LONG, async { 1 }).await, Ok(1));
 }
+
+#[tokio::test]
+async fn saturated_worker_rejects_before_queueing_then_recovers() {
+    check_saturated_worker(true, QueueError::PredictedTimeout).await;
+    check_saturated_worker(false, QueueError::Expired).await;
+}
+
+async fn check_saturated_worker(adaptive: bool, expected: QueueError) {
+    let s = Scheduler::with_admission(vec![tenant("a")], 1, 0, 1, adaptive);
+    // Warm the estimator with slow service. No work may be rejected while idle.
+    for _ in 0..8 {
+        s.run("a", LONG, tokio::time::sleep(Duration::from_millis(45)))
+            .await
+            .unwrap();
+    }
+    let (release, wait) = tokio::sync::oneshot::channel();
+    let (started, ready) = tokio::sync::oneshot::channel();
+    let busy = enqueue(s.run("a", LONG, async move {
+        started.send(()).unwrap();
+        wait.await.unwrap();
+    }))
+    .await;
+    ready.await.unwrap();
+    let outcome = s
+        .run("a", Duration::from_millis(5), async {
+            panic!("shed request must never run");
+        })
+        .await;
+    assert_eq!(outcome, Err(expected));
+    let waiting = enqueue(s.run("a", LONG, async { 7 })).await;
+    release.send(()).unwrap();
+    busy.await.unwrap();
+    assert_eq!(waiting.await, Ok(7));
+    s.drain().await;
+    assert_eq!(s.run("a", LONG, async { 9 }).await, Ok(9));
+}
+
+#[tokio::test]
+async fn noisy_tenant_cannot_close_the_queue_to_a_quiet_peer() {
+    let mut peer = tenant("reserved");
+    peer.reserved = true;
+    let s = Scheduler::new(vec![tenant("a"), tenant("b"), peer], 1, 1, 2);
+    for _ in 0..8 {
+        s.run("a", LONG, tokio::time::sleep(Duration::from_millis(50)))
+            .await
+            .unwrap();
+    }
+    let (release, wait) = tokio::sync::oneshot::channel();
+    let (started, ready) = tokio::sync::oneshot::channel();
+    let busy = enqueue(s.run("a", LONG, async move {
+        started.send(()).unwrap();
+        wait.await.unwrap();
+    }))
+    .await;
+    ready.await.unwrap();
+    let short = Duration::from_millis(5);
+    assert_eq!(
+        s.run("a", short, async {}).await,
+        Err(QueueError::PredictedTimeout)
+    );
+    // B must be able to join, despite the full pool's learned service time.
+    let quiet = enqueue(s.run("b", short, async {})).await;
+    assert_eq!(s.run("reserved", LONG, async { 3 }).await, Ok(3));
+    assert_eq!(quiet.await, Err(QueueError::Expired));
+    release.send(()).unwrap();
+    busy.await.unwrap();
+    tokio::time::timeout(LONG, s.drain()).await.unwrap();
+}
+
+#[tokio::test]
+async fn idle_peer_wakes_for_staggered_arrivals_while_first_worker_is_busy() {
+    let s = Scheduler::with_admission(vec![tenant("a"), tenant("b")], 2, 0, 2, false);
+    tokio::task::yield_now().await;
+    for _ in 0..4 {
+        let (release, wait) = tokio::sync::oneshot::channel();
+        let (started, ready) = tokio::sync::oneshot::channel();
+        let busy = enqueue(s.run("a", LONG, async move {
+            started.send(()).unwrap();
+            let _ = wait.await;
+        }))
+        .await;
+        ready.await.unwrap();
+        tokio::task::yield_now().await;
+        let peer = s.run("b", Duration::from_millis(150), async { 42 }).await;
+        release.send(()).unwrap();
+        busy.await.unwrap();
+        assert_eq!(peer, Ok(42));
+        s.drain().await;
+        tokio::task::yield_now().await;
+    }
+}

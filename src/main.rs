@@ -192,11 +192,17 @@ async fn main() -> anyhow::Result<()> {
             store.register_card().await?;
             let routing: Routing = json_file("ROUTING_FILE")?;
             routing.validate()?;
-            let scheduler = Scheduler::new(
+            let adaptive = match configured("ADAPTIVE_ADMISSION", "1").as_str() {
+                "1" => true,
+                "0" => false,
+                _ => anyhow::bail!("ADAPTIVE_ADMISSION must be 0 or 1"),
+            };
+            let scheduler = Scheduler::with_admission(
                 routing.capacity(),
                 routing.shared_workers,
                 routing.reserved_workers,
                 routing.shared_queue,
+                adaptive,
             );
             let auth = Auth::new(
                 &required("JWT_ISSUER")?,

@@ -101,3 +101,9 @@ The last two commands work offline. The generator schedules each tenant independ
 The first pair exposes an uneven outcome at similar total throughput. The second shared trial was even. Four short local trials cannot establish a persistent scheduling bias. The [follow-up scheduler investigation](../verification/scheduler.md) isolates an expired queue entry that could spend a tenant's turn. It includes six matched comparisons on the shared pool.
 
 The audit pairs every HTTP 200, including warm-up, with a distinct provider attempt and a matching 32-unit charge. It checks aggregate physical sends against settled units. Only measured offers completing within 2,500 ms earn credit. End-to-end time includes driver lag. Completion gaps use scheduled time plus elapsed time. Silence includes the two window edges and excludes completions after the end of the window. Queue timeouts and other rejection reasons are counted separately.
+
+## Demonstrate adaptive admission
+
+Open the [local scorecard](evidence/admission/comparison.html). Start with the light-load row. An [earlier run](evidence/admission-idle-bug/summary.json) starved B even with a spare worker. Show the staggered-arrival regression in `tests/scheduler.rs`, then compare the two modes after the wake-up fix.
+
+Explain the two kinds of 429. A queue timeout costs the caller a wait. An early refusal lets it act sooner. Check the verified answer counts, their split by tenant and the longest interval without an answer before describing the benefit. The [experiment notes](../verification/admission.md) include fresh-run and offline replay commands.

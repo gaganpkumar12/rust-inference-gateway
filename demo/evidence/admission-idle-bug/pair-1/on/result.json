@@ -1,0 +1,69 @@
+{
+  "schedule": {
+    "seed": 117,
+    "launch_order": [
+      "a",
+      "b"
+    ],
+    "offset_ms": {
+      "a": 0,
+      "b": 12
+    }
+  },
+  "tenant_audit": {
+    "a": {
+      "offered": 144,
+      "qualified": 30,
+      "disqualified": {
+        "queue_timeout": 88,
+        "admission_rejected": 26
+      },
+      "longest_end_to_end_ms": 815,
+      "longest_between_successes_ms": 766,
+      "longest_silence_in_window_ms": 766
+    },
+    "b": {
+      "offered": 144,
+      "qualified": 29,
+      "disqualified": {
+        "queue_timeout": 95,
+        "admission_rejected": 20
+      },
+      "longest_end_to_end_ms": 901,
+      "longest_between_successes_ms": 753,
+      "longest_silence_in_window_ms": 753
+    }
+  },
+  "trial": "pair-1",
+  "cells": 1,
+  "workers_per_cell": 2,
+  "offered": 288,
+  "status_counts": {
+    "429": 229,
+    "200": 59
+  },
+  "rejections_by_reason": {
+    "queue_timeout": 183,
+    "admission_rejected": 46
+  },
+  "qualified": 59,
+  "verified_completions_per_s": 4.916666666666667,
+  "completion_p95_ms": 807,
+  "generator_p95_ms": {
+    "a": 2,
+    "b": 3
+  },
+  "generator_calibrated": true,
+  "receipts_including_warmup": 71,
+  "settled_units_including_warmup": 2272,
+  "per_tenant_qualified": {
+    "a": 30,
+    "b": 29
+  },
+  "mode": "on",
+  "binary_sha256": "7e1ab19f20453326863a07c5d533245fefc2c96761083c3042da8a8112fca185",
+  "driver_sha256": "22e08cd5368600e1fb3ac7202f1d9baca2f1dbabf37a6db73e7bcf3433f605f8",
+  "queue_timeout_ms": 150,
+  "stub_delay_ms": 180,
+  "offered_per_second": 12
+}

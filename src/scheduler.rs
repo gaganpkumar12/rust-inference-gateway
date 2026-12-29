@@ -1,3 +1,5 @@
+mod admission;
+
 use std::{
     collections::{HashMap, VecDeque},
     future::Future,
@@ -65,6 +67,7 @@ struct Queues {
     max_waiting: usize,
     all_jobs: usize,
     next_id: u64,
+    admission: Option<[admission::Pool; 2]>,
 }
 
 struct TenantQueue {
@@ -97,6 +100,7 @@ pub enum QueueError {
     TenantFull,
     TenantRate,
     GlobalFull,
+    PredictedTimeout,
     Expired,
     Closed,
 }
@@ -108,7 +112,35 @@ impl Scheduler {
         reserved_workers: usize,
         max_waiting: usize,
     ) -> Self {
+        Self::with_admission(
+            capacity,
+            shared_workers,
+            reserved_workers,
+            max_waiting,
+            true,
+        )
+    }
+
+    pub fn with_admission(
+        capacity: Vec<TenantCapacity>,
+        shared_workers: usize,
+        reserved_workers: usize,
+        max_waiting: usize,
+        adaptive: bool,
+    ) -> Self {
+        let admission = adaptive.then(|| {
+            let pool = |reserved, workers| {
+                let weight = capacity
+                    .iter()
+                    .filter(|t| t.reserved == reserved)
+                    .map(|t| u64::from(t.weight))
+                    .sum();
+                admission::Pool::new(workers, weight)
+            };
+            [pool(false, shared_workers), pool(true, reserved_workers)]
+        });
         let mut queues = Queues {
+            admission,
             tenants: vec![],
             indexes: HashMap::new(),
             shared_ready: VecDeque::new(),
@@ -144,8 +176,8 @@ impl Scheduler {
             drained: Notify::new(),
         });
         for (count, reserved) in [(shared_workers, false), (reserved_workers, true)] {
-            for _ in 0..count {
-                tokio::spawn(Arc::clone(&inner).worker(reserved));
+            for worker in 0..count {
+                tokio::spawn(Arc::clone(&inner).worker(reserved, worker));
             }
         }
         Self { inner }
@@ -173,10 +205,22 @@ impl Scheduler {
             if tenant.waiting.len() >= tenant.queue_limit {
                 return Err(QueueError::TenantFull);
             }
-            if !reserved {
-                if queues.shared_waiting >= queues.max_waiting {
-                    return Err(QueueError::GlobalFull);
+            if !reserved && queues.shared_waiting >= queues.max_waiting {
+                return Err(QueueError::GlobalFull);
+            }
+            if let Some(pools) = &queues.admission {
+                let tenant = &queues.tenants[index];
+                if pools[usize::from(reserved)].predicted_miss(
+                    Instant::now(),
+                    max_wait,
+                    tenant.active,
+                    tenant.weight,
+                ) {
+                    tracing::debug!(index, reserved, "admission predicted queue timeout");
+                    return Err(QueueError::PredictedTimeout);
                 }
+            }
+            if !reserved {
                 queues.shared_waiting += 1;
             }
             let id = queues.next_id;
@@ -345,37 +389,50 @@ impl Inner {
         }
     }
 
-    async fn worker(self: Arc<Self>, reserved: bool) {
+    async fn worker(self: Arc<Self>, reserved: bool, worker: usize) {
         loop {
-            let wake = self.signal(reserved).notified();
-            tokio::pin!(wake);
-            wake.as_mut().enable();
-            let mut discarded = Vec::new();
-            let next = {
-                let mut queues = self.queues.lock().expect("scheduler mutex");
-                let next = queues.pop(reserved, &mut discarded);
-                if !discarded.is_empty() && queues.all_jobs == 0 {
-                    self.drained.notify_waiters();
-                }
-                next
-            };
-            drop(discarded);
-            if let Some((tenant, job)) = next {
-                self.signal(reserved).notify_one();
-                job.await;
-                {
+            // Register before checking the queue, but unregister before running
+            // work. Otherwise a busy worker can absorb an idle peer's wakeup.
+            let (tenant, job) = {
+                let wake = self.signal(reserved).notified();
+                tokio::pin!(wake);
+                wake.as_mut().enable();
+                let mut discarded = Vec::new();
+                let next = {
                     let mut queues = self.queues.lock().expect("scheduler mutex");
-                    queues.tenants[tenant].active -= 1;
-                    queues.all_jobs -= 1;
-                    queues.ready(tenant, false);
-                    if queues.all_jobs == 0 {
+                    let next = queues.pop(reserved, &mut discarded);
+                    if next.is_some()
+                        && let Some(pools) = &mut queues.admission
+                    {
+                        pools[usize::from(reserved)].start(worker, Instant::now());
+                    }
+                    if !discarded.is_empty() && queues.all_jobs == 0 {
                         self.drained.notify_waiters();
                     }
+                    next
+                };
+                drop(discarded);
+                let Some(job) = next else {
+                    wake.await;
+                    continue;
+                };
+                job
+            };
+            self.signal(reserved).notify_one();
+            job.await;
+            {
+                let mut queues = self.queues.lock().expect("scheduler mutex");
+                if let Some(pools) = &mut queues.admission {
+                    pools[usize::from(reserved)].finish(worker, Instant::now());
                 }
-                self.signal(reserved).notify_one();
-            } else {
-                wake.await;
+                queues.tenants[tenant].active -= 1;
+                queues.all_jobs -= 1;
+                queues.ready(tenant, false);
+                if queues.all_jobs == 0 {
+                    self.drained.notify_waiters();
+                }
             }
+            self.signal(reserved).notify_one();
         }
     }
 }
