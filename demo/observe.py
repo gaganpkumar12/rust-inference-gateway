@@ -32,12 +32,18 @@ HELP = {
 }
 
 
+class LedgerUnavailable(RuntimeError):
+    """Transient lane-read failure during a local verification pass."""
+
+
 def ledger(lab, cfg):
     settled = Counter()
     held = active = errors = 0
     for tenant, config in cfg["tenants"].items():
         for i in range(len(config["lanes"])):
             code, account = lab.admin(f"{tenant}/lanes/{i}")
+            if code == 503:
+                raise LedgerUnavailable(f"temporary ledger read failure for {tenant}, lane {i}")
             if code != 200:
                 raise RuntimeError(f"lane read failed with HTTP {code}")
             active += account["active_slots"]
@@ -47,6 +53,25 @@ def ledger(lab, cfg):
                 errors += int(balance["available"] + balance["held"] + balance["settled"]
                               != account["limits"]["budget"] or balance["overage"] != 0)
     return settled, held, active, errors
+
+
+def wait_for_drain(lab, cfg):
+    last = "no complete lane snapshot"
+
+    def drained():
+        nonlocal last
+        try:
+            settled, held, active, errors = ledger(lab, cfg)
+        except LedgerUnavailable as error:
+            last = str(error)
+            return None
+        last = f"held={held} active={active} invalid_lanes={errors}"
+        return (settled, errors) if not held and not active else None
+
+    try:
+        return until(drained, seconds=20)
+    except AssertionError as error:
+        raise AssertionError(f"ledger failed to drain in 20s ({last})") from error
 
 
 def read_receipts(folder, ids, card, tenants):
@@ -100,12 +125,60 @@ def exporter(values):
             thread.join()
 
 
-def run(n, rounds, *, db_port=18000, binary=None, ready=None, record=None):
+def check_local_ledger(cfg, card):
+    """Verify a fresh local JVM with a separate table, process and receipt journal."""
+    from concurrent.futures import ThreadPoolExecutor
+    from scale import DEADLINE_MS, request
+
+    started = time.monotonic()
+    probe = Lab(fairness=True, provider_timeout=1200, routing=cfg)
+    probe.env.pop("METRICS_LISTEN", None)
+    probe.env["FRONTIER_SHARDS"] = "2"
+    probe.logs = probe.dir
+    slots = [tenant for tenant, c in cfg["tenants"].items() for _ in range(c["weight"])]
+    samples = []
+    client_timeout = DEADLINE_MS / 1000
+
+    def check_one(i):
+        before = time.monotonic()
+        code, body = request(probe.gateway, "/v1/inference", probe.tokens[slots[i % len(slots)]],
+                             {"prompt": "delay-40 ".ljust(32, "x"), "max_tokens": 16},
+                             f"ready-{i}", timeout=client_timeout)
+        ms = (time.monotonic()-before)*1000
+        if code != 200 or body.get("state") != "completed" or ms > DEADLINE_MS:
+            raise RuntimeError(f"local readiness failed on call {i}, HTTP {code}, {ms:.0f} ms")
+        return round(ms, 1)
+
+    with probe, ThreadPoolExecutor(max_workers=len(slots)) as pool:
+        # Exercise every weighted slot at each level, ending at full concurrency.
+        # Stage sizes are fixed. No retries, no customer load, no extra deadline.
+        waves = []
+        for width in (1, 2, 4, 8, len(slots)):
+            start = len(samples)
+            for i in range(start, start + len(slots), width):
+                samples.extend(pool.map(check_one, range(i, i+width)))
+            waves.append(dict(width=width, calls=len(slots), max_ms=max(samples[start:])))
+        settled, errors = wait_for_drain(probe, cfg)
+        receipts = probe.sent()
+        expected = read_receipts(probe.journal, receipts, card, cfg["tenants"])
+        if errors or len(receipts) != len(samples) or billing_gap(expected, settled):
+            raise RuntimeError("local readiness billing mismatch")
+    summary = dict(seconds=round(time.monotonic()-started, 3), waves=waves,
+                   receipts=len(receipts), units=sum(settled.values()), gap_units=0)
+    print(json.dumps({"readiness": summary}), flush=True)
+    return summary
+
+
+def run(n, rounds, *, db_port=18000, binary=None, ready=None, record=None, legacy_ledger=False,
+        preflight=False):
     cfg = route(n, "weighted")
     os.environ.update(DYNAMODB_ENDPOINT=f"http://127.0.0.1:{db_port}", TOKIO_WORKER_THREADS="2",
                       METRICS_LISTEN="127.0.0.1:19100", ADAPTIVE_ADMISSION="1",
                       GATEWAY_BIN=str(binary or ROOT/"target/debug/rust-inference-gateway"))
     lab = Lab(fairness=True, provider_timeout=1200, routing=cfg)
+    # Query two 24-entry pages per tick in the local lab. All processes
+    # use the same fresh table and register the same shard count.
+    lab.env["FRONTIER_SHARDS"] = "16" if legacy_ledger else "2"
     card = json.loads(Path(lab.env["PRICE_CARD"]).read_text())
     values = dict(healthy=0, held_units=0, tenants=n)
     stopped = Event()
@@ -115,6 +188,7 @@ def run(n, rounds, *, db_port=18000, binary=None, ready=None, record=None):
     with lab, exporter(values):
         if ready is not None:
             ready()
+        readiness = check_local_ledger(cfg, card) if preflight else None
         lab.process("reconciler")
         seen = set()
         expected = Counter()
@@ -140,12 +214,8 @@ def run(n, rounds, *, db_port=18000, binary=None, ready=None, record=None):
                 with TemporaryDirectory() as folder:
                     rows = driver_rows(home, f"live-{i}", rates, SECONDS, Path(folder), schedule, prefixes)
 
-                def drained():
-                    settled, held, active, errors = ledger(lab, cfg)
-                    return (settled, errors) if not held and not active else None
-
                 with sampling:
-                    settled, errors = until(drained, seconds=20)
+                    settled, errors = wait_for_drain(lab, cfg)
                     values["held_units"] = 0
                 sent = lab.sent()
                 if not seen <= sent:
@@ -167,6 +237,7 @@ def run(n, rounds, *, db_port=18000, binary=None, ready=None, record=None):
         finally:
             stopped.set()
             sampler.join(timeout=12)
+    return readiness
 
 
 @contextmanager
@@ -188,8 +259,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tenants", choices=(5, 10), type=int, default=5)
     parser.add_argument("--rounds", type=int, default=45)
+    parser.add_argument("--native", action="store_true", help="Start a loopback-only JVM on the Mac")
+    parser.add_argument("--preflight", action="store_true", help="Audit a separate synthetic ledger before offering traffic")
     args = parser.parse_args()
     if not 1 <= args.rounds <= 90:
         parser.error("use 1 to 90 rounds")
     with lab_lock():
-        run(args.tenants, args.rounds)
+        if args.native:
+            from native_ledger import native_ledger
+            with native_ledger() as (_, port):
+                run(args.tenants, args.rounds, db_port=port, preflight=args.preflight)
+        else:
+            run(args.tenants, args.rounds, preflight=args.preflight)

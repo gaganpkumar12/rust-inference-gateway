@@ -23,6 +23,14 @@ make observe-down                     # finish this burst and remove this lab's 
 
 Ctrl+C requests a stop after the current burst. When the driver ends, the native processes exit. Grafana and Prometheus stay up for historical inspection until teardown. The billing tile turns stale and the scrape tile goes offline. Each invocation uses a fresh table and resets process counters. Tear down between extended sessions to reclaim in-memory tables. The local stack uses fixed loopback ports 13000, 18000, 19090, 19100 and 19101. The two native targets rely on Docker Desktop's host networking via `host.docker.internal`. Anonymous viewing is for a private Mac. Do not forward the UI or the unauthenticated metrics ports to a shared network.
 
+### Running the ledger natively on a memory-constrained Mac
+
+Use `make observe-mac TENANTS=10 ROUNDS=5` with Docker Desktop and a JDK with `javac` (tested on Apple Silicon with JDK 21). This starts Prometheus and Grafana in Docker. It copies the matching DynamoDB Local 3.1.0 JAR and SQLite library from a stopped image container into a temporary folder, removes that container and launches the database in a local JVM with a 192 MiB maximum heap. The Java runner binds Jetty to 127.0.0.1 on a temporary port. The process ends with the run. Previously running database containers are left alone. The normal Docker command remains available. A native run does not impose a Docker CPU quota.
+
+For the optional staged startup check, add `PREFLIGHT=1` to either Make command. It uses a separate synthetic table and audits its receipts before starting the measured bursts.
+
+Use [the stall investigation](stalls.md) for the controlled startup and dispatch faults, matched replays, and the limitations of the two gap signals.
+
 ## Signals and interpretation
 
 | Signal | Interpretation |
@@ -31,6 +39,7 @@ Ctrl+C requests a stop after the current burst. When the driver ends, the native
 | Queue depth | Current waiting jobs grouped by tier. The 1 s scrape can miss a 150 ms queue spike. Compare with timeout and rejection rates. |
 | Borrowed workers | Sum of each tenant's active jobs above its weight, only under elastic policies. Short loans also increment the borrowed-start counter. An idle peer cannot cancel out a borrower's excess. |
 | Starvation | A tenant has queued work or repeated offers at most 1 s apart and gets no worker start for 1 s. Rejected offers count as demand. A dispatch resets the episode. The chart shows Prometheus's estimated increase over 30 s. The tile counts currently affected tenants. This measures access to a worker, not completion latency. |
+| No worker | A tenant had a nonempty queue and no active worker continuously for a second. A previous request still running, a queue emptying, or a new start breaks this condition. Check the original start gaps and individual 429s alongside this series. |
 | Provider p95 | Histogram estimate over 30 s from the actual invocation boundary, including errors and timeouts. Excludes queue and settlement. Blank intervals mean no observations. |
 | Billing | During load, held units are sampled every 3 s. After drain, the lab reads actual stub usage, checks the correlation and tenant, applies the local price card and compares cumulative units against all configured DynamoDB lanes. It sums absolute differences by tenant, checks budget conservation and flags overages. Opposite errors across tenants cannot cancel. |
 | Last burst | Client-side totals include the two-second warm-up. HTTP 429 is an explicit refusal. A client without a response may still incur a charge. |

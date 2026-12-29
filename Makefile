@@ -101,8 +101,16 @@ test-tiers: build
 OBS_STACK = docker compose -f observability/compose.yaml
 TENANTS ?= 5
 ROUNDS ?= 45
+PREFLIGHT ?= 0
+OBS_ARGS = --tenants $(TENANTS) --rounds $(ROUNDS)$(if $(filter 1,$(PREFLIGHT)), --preflight)
 
-.PHONY: observe observe-check observe-down
+.PHONY: observe observe-mac observe-check observe-down
+observe-mac:
+	CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 $(CARGO) build --locked --bins
+	$(OBS_STACK) up -d prometheus grafana
+	@echo 'Dashboard at http://127.0.0.1:13000/d/inference-live/inference-gateway-live-operations'
+	$(PYTHON) -u demo/observe.py --native $(OBS_ARGS)
+
 observe:
 	CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 $(CARGO) build --locked --bins
 	$(OBS_STACK) up -d
@@ -110,7 +118,7 @@ observe:
 	curl -sS --retry 40 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:18000/ >/dev/null
 	@curl -fsS --retry 60 --retry-all-errors --retry-delay 1 --max-time 8 http://127.0.0.1:13000/api/dashboards/uid/inference-live >/dev/null
 	@echo 'Dashboard at http://127.0.0.1:13000/d/inference-live/inference-gateway-live-operations'
-	$(PYTHON) -u demo/observe.py --tenants $(TENANTS) --rounds $(ROUNDS)
+	$(PYTHON) -u demo/observe.py $(OBS_ARGS)
 
 observe-check:
 	$(PYTHON) demo/check_observe.py

@@ -137,8 +137,10 @@ struct QuotaUsage {
 impl Store {
     pub async fn register_schema(&self) -> anyhow::Result<()> {
         let key = "SCHEMA#frontier-shards";
-        if self.db.get::<u16>(key).await?.is_none() {
-            let _ = self
+        let existing = if let Some(current) = self.db.get::<u16>(key).await? {
+            current
+        } else {
+            let result = self
                 .db
                 .write(vec![self.db.put(
                     key,
@@ -147,12 +149,16 @@ impl Store {
                     None,
                 )?])
                 .await;
-        }
-        let existing = self
-            .db
-            .get::<u16>(key)
-            .await?
-            .context("missing frontier schema")?;
+            // Keep the typed transport failure if there is still no row.
+            // An acknowledged or competing write must pass the same comparison.
+            match self.db.get::<u16>(key).await? {
+                Some(current) => current,
+                None => {
+                    result.context("frontier schema registration failed")?;
+                    anyhow::bail!("missing acknowledged frontier schema")
+                }
+            }
+        };
         anyhow::ensure!(
             existing.data == self.db.frontier_shards,
             "frontier shard count differs from durable schema"
@@ -166,13 +172,14 @@ impl Store {
             .db
             .write(vec![self.db.put(&key, None, &self.card, None)?])
             .await;
-        if result.is_ok() {
+        let Err(error) = result else {
             return Ok(());
-        }
+        };
         let existing = self
             .db
             .get::<PriceCard>(&key)
             .await?
+            .ok_or(error)
             .context("price registration uncertain")?
             .data;
         anyhow::ensure!(
@@ -303,10 +310,18 @@ impl Store {
         let lane_pk = lane_key(cmd.tenant, cmd.lane);
         for step in 0..16 {
             let at = now();
-            let (request, lane) = tokio::try_join!(
-                self.db.get::<Request>(&request_pk),
-                self.db.get::<Account>(&lane_pk)
-            )?;
+            // HTTP already read this key. On a first attempt try an absent-key
+            // conditional put. A concurrent winner forces a fresh read below.
+            // Explicit retries always need the full previous request.
+            let optimistic = step == 0 && cmd.retry_of.is_none();
+            let (request, lane) = if optimistic {
+                (None, self.db.get::<Account>(&lane_pk).await?)
+            } else {
+                tokio::try_join!(
+                    self.db.get::<Request>(&request_pk),
+                    self.db.get::<Account>(&lane_pk)
+                )?
+            };
             let revision = request.as_ref().map(|row| row.rev);
             let mut request = if let Some(row) = request {
                 let request = row.data;
@@ -350,14 +365,24 @@ impl Store {
             if at >= cmd.quote.expires_at || cmd.quote.card != self.card.version {
                 return Err(StoreError::Closed);
             }
-            // The HTTP preflight already checked the model. Both fences are
-            // checked atomically in every write below. Re-read on conflict to
+            // Both fences are checked atomically in every write below.
+            // Re-read on conflict (including an initially closed gate) to
             // distinguish a newly closed gate from a lane revision race.
             self.check_window(now())?;
             if step > 0 {
                 self.enabled(cmd.request).await?;
             }
-            lane.reserve(period, cmd.generation, cmd.quote.maximum)?;
+            if let Err(error) = lane.reserve(period, cmd.generation, cmd.quote.maximum) {
+                // A duplicate may have taken the last slot after preflight.
+                // Replay its result rather than reporting a capacity failure.
+                if optimistic && let Some(existing) = self.request(cmd.tenant, cmd.request).await? {
+                    if existing.fingerprint != cmd.fingerprint {
+                        return Err(StoreError::Idempotency);
+                    }
+                    return Ok(Reservation::Existing(existing));
+                }
+                return Err(error.into());
+            }
             request.attempts.push(attempt_id.clone());
             let attempt = Attempt {
                 id: attempt_id.clone(),

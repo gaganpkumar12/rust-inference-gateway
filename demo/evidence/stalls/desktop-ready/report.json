@@ -1,0 +1,304 @@
+{
+  "bursts": [
+    {
+      "checked_timestamp_seconds": 1798546942,
+      "client_no_response": 0,
+      "client_offered": 700,
+      "client_ok": 303,
+      "client_rejected": 397,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 9696,
+      "loans": {
+        "basic": 84,
+        "enterprise": 50,
+        "pro": 27
+      },
+      "provider_units": 9696,
+      "receipts": 303,
+      "responses": {
+        "200": 303,
+        "429": 397
+      },
+      "rounds": 1,
+      "seed": 317,
+      "starvation": {
+        "basic": 0,
+        "enterprise": 0,
+        "pro": 0
+      },
+      "tenants": 10,
+      "unserved": {
+        "basic": 0,
+        "enterprise": 0,
+        "pro": 0
+      }
+    },
+    {
+      "checked_timestamp_seconds": 1798546961,
+      "client_no_response": 0,
+      "client_offered": 700,
+      "client_ok": 280,
+      "client_rejected": 420,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 18656,
+      "loans": {
+        "basic": 116,
+        "enterprise": 86,
+        "pro": 87
+      },
+      "provider_units": 18656,
+      "receipts": 583,
+      "responses": {
+        "200": 280,
+        "429": 420
+      },
+      "rounds": 2,
+      "seed": 829,
+      "starvation": {
+        "basic": 0,
+        "enterprise": 0,
+        "pro": 0
+      },
+      "tenants": 10,
+      "unserved": {
+        "basic": 0,
+        "enterprise": 0,
+        "pro": 0
+      }
+    },
+    {
+      "checked_timestamp_seconds": 1798546981,
+      "client_no_response": 0,
+      "client_offered": 700,
+      "client_ok": 307,
+      "client_rejected": 393,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 28480,
+      "loans": {
+        "basic": 201,
+        "enterprise": 143,
+        "pro": 111
+      },
+      "provider_units": 28480,
+      "receipts": 890,
+      "responses": {
+        "200": 307,
+        "429": 393
+      },
+      "rounds": 3,
+      "seed": 317,
+      "starvation": {
+        "basic": 0,
+        "enterprise": 0,
+        "pro": 1
+      },
+      "tenants": 10,
+      "unserved": {
+        "basic": 0,
+        "enterprise": 0,
+        "pro": 0
+      }
+    },
+    {
+      "checked_timestamp_seconds": 1798547000,
+      "client_no_response": 0,
+      "client_offered": 700,
+      "client_ok": 301,
+      "client_rejected": 399,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 38112,
+      "loans": {
+        "basic": 239,
+        "enterprise": 177,
+        "pro": 181
+      },
+      "provider_units": 38112,
+      "receipts": 1191,
+      "responses": {
+        "200": 301,
+        "429": 399
+      },
+      "rounds": 4,
+      "seed": 829,
+      "starvation": {
+        "basic": 0,
+        "enterprise": 0,
+        "pro": 1
+      },
+      "tenants": 10,
+      "unserved": {
+        "basic": 0,
+        "enterprise": 0,
+        "pro": 0
+      }
+    },
+    {
+      "checked_timestamp_seconds": 1798547020,
+      "client_no_response": 0,
+      "client_offered": 700,
+      "client_ok": 306,
+      "client_rejected": 394,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 47904,
+      "loans": {
+        "basic": 330,
+        "enterprise": 226,
+        "pro": 205
+      },
+      "provider_units": 47904,
+      "receipts": 1497,
+      "responses": {
+        "200": 306,
+        "429": 394
+      },
+      "rounds": 5,
+      "seed": 317,
+      "starvation": {
+        "basic": 2,
+        "enterprise": 0,
+        "pro": 1
+      },
+      "tenants": 10,
+      "unserved": {
+        "basic": 0,
+        "enterprise": 0,
+        "pro": 0
+      }
+    }
+  ],
+  "cpus": 0,
+  "driver_sha256": "072826a803cc0c9df243a100cd1444185b0a3a7aae95499832f5ef7ef15a1d4c",
+  "from_boot": false,
+  "legacy_ledger": false,
+  "native": false,
+  "readiness": {
+    "gap_units": 0,
+    "receipts": 80,
+    "seconds": 8.517,
+    "units": 2560,
+    "waves": [
+      {
+        "calls": 16,
+        "max_ms": 129.8,
+        "width": 1
+      },
+      {
+        "calls": 16,
+        "max_ms": 157.5,
+        "width": 2
+      },
+      {
+        "calls": 16,
+        "max_ms": 153.2,
+        "width": 4
+      },
+      {
+        "calls": 16,
+        "max_ms": 232.8,
+        "width": 8
+      },
+      {
+        "calls": 16,
+        "max_ms": 418.6,
+        "width": 16
+      }
+    ]
+  },
+  "sha256": "dd8dc88e1a0e31546c4746c56d5ffe331611000be779ec48edb701ebe1c5e374",
+  "summary": {
+    "borrowed": 761,
+    "charged_missing": 0,
+    "light_offered": 140,
+    "light_timely": 140,
+    "missing": {},
+    "outcomes": {
+      "200": 1497,
+      "429": 2003
+    },
+    "p95_ms": {
+      "admission_ms": 64.0,
+      "driver_lag": 3,
+      "elapsed_ms": 807.2,
+      "outside_queue_and_provider": 173.9,
+      "provider_ms": 607.8,
+      "queue_ms": 143.9,
+      "timely": 813
+    },
+    "starvation": 3,
+    "steady_rps": 20.733,
+    "tenants": {
+      "t00": {
+        "offered": 616,
+        "steady": 165,
+        "timely": 196
+      },
+      "t01": {
+        "offered": 70,
+        "steady": 60,
+        "timely": 70
+      },
+      "t02": {
+        "offered": 280,
+        "steady": 83,
+        "timely": 95
+      },
+      "t03": {
+        "offered": 280,
+        "steady": 103,
+        "timely": 128
+      },
+      "t04": {
+        "offered": 504,
+        "steady": 228,
+        "timely": 276
+      },
+      "t05": {
+        "offered": 280,
+        "steady": 54,
+        "timely": 68
+      },
+      "t06": {
+        "offered": 70,
+        "steady": 60,
+        "timely": 70
+      },
+      "t07": {
+        "offered": 280,
+        "steady": 66,
+        "timely": 82
+      },
+      "t08": {
+        "offered": 504,
+        "steady": 178,
+        "timely": 213
+      },
+      "t09": {
+        "offered": 616,
+        "steady": 247,
+        "timely": 299
+      }
+    },
+    "timely": 1497
+  },
+  "tuned": true,
+  "workers": {
+    "borrowed": 761,
+    "peak": 16,
+    "starts": 1497
+  }
+}

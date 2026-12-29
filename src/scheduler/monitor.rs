@@ -18,10 +18,30 @@ pub(super) struct Monitor {
     demand: Option<(Instant, Instant)>,
     loans: IntCounter,
     events: IntCounter,
+    unserved: IntCounter,
+    unserved_since: Option<(Instant, bool)>,
     counted: bool,
 }
 
 impl Monitor {
+    // Separate continuous queue deprivation from the existing offer-based
+    // start gap. Check the previous interval before closing it: a scrape
+    // may never occur between the one-second boundary and the next start.
+    pub(super) fn service(&mut self, now: Instant, waiting: bool, active: usize) {
+        if let Some((since, counted)) = &mut self.unserved_since
+            && !*counted
+            && now.duration_since(*since) >= WINDOW
+        {
+            self.unserved.inc();
+            *counted = true;
+        }
+        if waiting && active == 0 {
+            self.unserved_since.get_or_insert((now, false));
+        } else {
+            self.unserved_since = None;
+        }
+    }
+
     // A new offer after an idle gap starts a fresh demand interval.
     pub(super) fn offer(&mut self, now: Instant, waiting: bool) {
         let first = match self.demand {
@@ -66,6 +86,8 @@ impl Scheduler {
             metrics.initialize(tier);
             t.monitor = Some(Monitor {
                 demand: None,
+                unserved: metrics.unserved.with_label_values(&[tier]),
+                unserved_since: None,
                 counted: false,
                 loans: metrics.loans.with_label_values(&[tier]),
                 events: metrics.starvation.with_label_values(&[tier]),
@@ -87,6 +109,7 @@ impl Scheduler {
                 stats.borrowed += t.active.saturating_sub(usize::from(t.weight));
             }
             if let Some(m) = &mut t.monitor {
+                m.service(now, !t.waiting.is_empty(), t.active);
                 stats.starved += usize::from(m.check(now, !t.waiting.is_empty()));
             }
         }
@@ -102,9 +125,49 @@ mod tests {
         Monitor {
             demand: None,
             loans: IntCounter::new("loans", "loans").unwrap(),
+            unserved: IntCounter::new("unserved", "unserved").unwrap(),
+            unserved_since: None,
             events: IntCounter::new("events", "events").unwrap(),
             counted: false,
         }
+    }
+
+    #[test]
+    fn service_requires_continuous_wait_without_any_worker() {
+        let t = Instant::now();
+        let mut m = probe();
+        m.service(t, true, 1);
+        m.service(t + WINDOW, true, 0);
+        m.service(t + WINDOW + WINDOW / 2, false, 0);
+        m.service(t + WINDOW * 2, true, 0);
+        assert_eq!(m.unserved.get(), 0);
+        m.service(t + WINDOW * 3, true, 0);
+        m.service(t + WINDOW * 4, true, 0);
+        m.service(t + WINDOW * 4, true, 1);
+        assert_eq!(m.unserved.get(), 1);
+        m.service(t + WINDOW * 5, true, 0);
+        m.service(t + WINDOW * 6, false, 0);
+        assert_eq!(m.unserved.get(), 2);
+    }
+
+    #[test]
+    fn replay_gap_does_not_mean_a_continuously_deprived_queue() {
+        let t = Instant::now();
+        let mut m = probe();
+        // The two short-lived waits overlap previously running work.
+        for ms in [0, 214] {
+            let now = t + Duration::from_millis(ms);
+            m.offer(now, false);
+            m.service(now, true, 2);
+            m.service(now + Duration::from_millis(150), false, 2);
+        }
+        let next = t + Duration::from_millis(1010);
+        m.offer(next, false);
+        m.service(next, true, 0);
+        m.start(next + Duration::from_millis(3), false, false);
+        m.service(next + Duration::from_millis(3), false, 1);
+        assert_eq!(m.events.get(), 1);
+        assert_eq!(m.unserved.get(), 0);
     }
 
     #[test]

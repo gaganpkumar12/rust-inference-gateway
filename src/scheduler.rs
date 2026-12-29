@@ -297,6 +297,7 @@ impl Scheduler {
                 started,
                 work,
             });
+            queues.tenants[index].service_changed();
             queues.all_jobs += 1;
             queues.ready(index, false);
             tracing::debug!(id, index, "queued");
@@ -340,6 +341,12 @@ impl Scheduler {
 const TOKEN_SCALE: u128 = 1_000_000_000;
 
 impl TenantQueue {
+    fn service_changed(&mut self) {
+        if let Some(m) = &mut self.monitor {
+            m.service(Instant::now(), !self.waiting.is_empty(), self.active);
+        }
+    }
+
     fn take_token(&mut self) -> bool {
         let at = Instant::now();
         let refill = at
@@ -385,6 +392,7 @@ impl Queues {
         let tenant = &mut self.tenants[index];
         let pos = tenant.waiting.iter().position(|job| job.id == id)?;
         let job = tenant.waiting.remove(pos)?;
+        tenant.service_changed();
         if let Some(m) = &mut tenant.monitor {
             m.check(Instant::now(), true);
         }
@@ -447,6 +455,7 @@ impl Queues {
                     }
                     tracing::debug!(id = job.id, index, expired, "skipped before start");
                     self.all_jobs -= 1;
+                    tenant.service_changed();
                     discarded.push(job.work);
                     continue;
                 }
@@ -466,6 +475,7 @@ impl Queues {
                     m.start(Instant::now(), !tenant.waiting.is_empty(), borrowed);
                 }
                 tenant.active += 1;
+                tenant.service_changed();
                 tenant.turns_left -= 1;
                 let front = self.weighted_workers.is_none() && tenant.turns_left > 0;
                 if !front || tenant.waiting.is_empty() || tenant.active >= tenant.max_active {
@@ -534,6 +544,7 @@ impl Inner {
                     pools[usize::from(reserved)].finish(worker, Instant::now());
                 }
                 queues.tenants[tenant].active -= 1;
+                queues.tenants[tenant].service_changed();
                 tracing::debug!(target: "tiers", index=tenant, active=queues.tenants[tenant].active, "finish");
                 queues.all_jobs -= 1;
                 queues.ready(tenant, false);

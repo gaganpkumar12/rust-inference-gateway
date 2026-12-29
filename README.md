@@ -10,7 +10,9 @@ Run `make observe` on Docker Desktop for Mac and open [Grafana](http://127.0.0.1
 
 ## Missing responses and starvation
 
-On an 8 GiB M1 Mac, the gateway cut uncontended DynamoDB reads from 12 to 6. Replaying the same 3,500 offers with the updated gateway and a lighter local JVM raised steady throughput from 18.63 to 21.48 timely responses/s. All ten tenants improved and start-gap episodes fell from six to one. Both desktop runs had zero missing responses. A separate slow-read test reproduced missed replies on the original gateway and verified recovery with the same client deadline.
+**Follow-up on startup failures and slow drains.** On an 8 GiB M1 Mac, a fresh ten-tenant replay raised desktop throughput from 13.25 to 20.80 timely responses/s. All ten tenants improved. The original one-second start-gap count fell from 28 to one. No tenant had a continuously queued second without a worker. A final staged desktop run served all 140 light offers, recorded three gaps and passed a replay of all 1,497 worker starts. Both CPU-capped tests completed with zero missing responses after an optional staged startup check. The [follow-up report](verification/stalls.md) includes the cold-start regression, individual tenant results and injected database failures. Run `make observe TENANTS=10 ROUNDS=5 PREFLIGHT=1` for the staged lab.
+
+**Earlier investigation.** On an 8 GiB M1 Mac, the gateway cut uncontended DynamoDB reads from 12 to 6. Replaying the same 3,500 offers with the updated gateway and a lighter local JVM raised steady throughput from 18.63 to 21.48 timely responses/s. All ten tenants improved and start-gap episodes fell from six to one. Both desktop runs had zero missing responses. A separate slow-read test reproduced missed replies on the original gateway and verified recovery with the same client deadline.
 
 [Incident analysis, limitations and reproduction](verification/dispatch.md) · [Before and after evidence](demo/evidence/dispatch)
 

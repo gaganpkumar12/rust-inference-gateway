@@ -15,9 +15,11 @@ import subprocess
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
+from native_ledger import native_ledger
+from replay_tiers import check_events
 from observe import ROOT, lab_lock, run
 from scale import DEADLINE_MS
-from tiers import customers, SECONDS, WARMUP
+from tiers import customers, route, SECONDS, WARMUP
 
 
 def digest(*parts):
@@ -34,7 +36,7 @@ def p95(values):
 
 
 @contextmanager
-def database(tuned):
+def database(tuned, boot_cpus=0):
     opts = "-Xmx256m -XX:ActiveProcessorCount=2"
     if tuned:
         opts += " -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
@@ -45,6 +47,7 @@ def database(tuned):
             "-d",
             "--rm",
             "--memory=512m",
+            *(["--cpus", str(boot_cpus)] if boot_cpus else []),
             "-e",
             "JAVA_TOOL_OPTIONS=" + opts,
             "-p",
@@ -150,7 +153,8 @@ def summarize(bursts, samples):
 
 def measure(args):
     args.output.mkdir(parents=True, exist_ok=False)
-    with TemporaryDirectory() as tmp, database(args.tuned) as (db, port):
+    backend = native_ledger() if args.native else database(args.tuned, args.cpus if args.from_boot else 0)
+    with TemporaryDirectory() as tmp, backend as (db, port):
         folder = Path(tmp)
         binary = folder / "rust-inference-gateway"
         shutil.copy2(args.binary, binary)
@@ -168,6 +172,9 @@ def measure(args):
                 starvation=counters(text, "starvation_events_total"),
                 loans=counters(text, "borrowed_starts_total"),
             )
+            unserved = counters(text, "unserved_queue_events_total")
+            if unserved:
+                values["unserved"] = unserved
             if len(values["starvation"]) != 3 or values["gap_units"] or values["invalid_lanes"]:
                 raise RuntimeError("missing metrics or billing mismatch")
             logs = trace(next(folder.glob("gateway-*.log")))
@@ -203,21 +210,49 @@ def measure(args):
             bursts.append(values)
 
         def ready():
-            # Limit the disposable ledger only during the workload, never schema creation.
-            if args.cpus:
+            # For the post-boot profile, apply the cap after schema creation.
+            if args.cpus and not args.from_boot:
                 subprocess.run(
                     ["docker", "update", "--cpus", str(args.cpus), db], check=True, stdout=subprocess.DEVNULL
                 )
 
-        run(10, args.rounds, db_port=port, binary=binary, ready=ready, record=capture)
+        readiness = run(
+            10,
+            args.rounds,
+            db_port=port,
+            binary=binary,
+            ready=ready,
+            record=capture,
+            legacy_ledger=args.legacy_ledger,
+            preflight=args.preflight,
+        )
         if len(bursts) != args.rounds:
             raise RuntimeError("incomplete run")
         with gzip.open(args.output / "requests.jsonl.gz", "wt") as out:
             for sample in samples:
                 print(json.dumps(sample, separators=(",", ":")), file=out)
+        # Read the closed log once, outside the measured windows. Preserve only
+        # the policy and worker transitions, never prompts or request headers.
+        events = []
+        for line in next(folder.glob("gateway-*.log")).read_text().splitlines():
+            if line.startswith("{"):
+                entry = json.loads(line)
+                if entry.get("target") == "tiers":
+                    events.append(entry["fields"])
+        with gzip.open(args.output / "events.jsonl.gz", "wt") as out:
+            for event in events:
+                print(json.dumps(event, separators=(",", ":")), file=out)
+        starts, loans, peak = check_events(events, route(10, "weighted"), "weighted")
+        if sum(loans.values()) != sum(bursts[-1]["loans"].values()):
+            raise RuntimeError("worker trace and borrowing counters disagree")
         report = dict(
+            workers=dict(starts=sum(starts.values()), borrowed=sum(loans.values()), peak=peak),
             cpus=args.cpus,
-            tuned=args.tuned,
+            readiness=readiness,
+            from_boot=args.from_boot,
+            legacy_ledger=args.legacy_ledger,
+            native=args.native,
+            tuned=args.tuned or args.native,
             sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
             driver_sha256=hashlib.sha256(driver.read_bytes()).hexdigest(),
             bursts=bursts,
@@ -232,10 +267,20 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--binary", type=Path, default=ROOT / "target/debug/rust-inference-gateway")
     parser.add_argument("--cpus", type=float, default=0)
+    parser.add_argument(
+        "--legacy-ledger", action="store_true", help="Reproduce the earlier 16-shard local settings"
+    )
+    parser.add_argument("--from-boot", action="store_true", help="Apply the CPU limit before table creation")
+    parser.add_argument(
+        "--native", action="store_true", help="Use the loopback-only Mac JVM instead of a Docker database"
+    )
     parser.add_argument("--tuned", action="store_true")
     parser.add_argument("--rounds", type=int, default=5)
+    parser.add_argument("--preflight", action="store_true", help="Measure the staged ledger check separately")
     args = parser.parse_args()
     if not 1 <= args.rounds <= 20 or not 0 <= args.cpus <= 8:
         parser.error("use 1–20 bursts and 0–8 CPUs (0 uses the Docker default)")
+    if args.native and (args.cpus or args.from_boot):
+        parser.error("Docker CPU limits require the container backend")
     with lab_lock():
         measure(args)

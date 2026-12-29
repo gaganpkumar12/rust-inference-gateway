@@ -1,0 +1,170 @@
+{
+  "bursts": [
+    {
+      "checked_timestamp_seconds": 1798544742,
+      "client_no_response": 19,
+      "client_offered": 700,
+      "client_ok": 99,
+      "client_rejected": 582,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 3776,
+      "loans": {
+        "basic": 22,
+        "enterprise": 14,
+        "pro": 9
+      },
+      "provider_units": 3776,
+      "receipts": 118,
+      "responses": {
+        "0": 19,
+        "200": 99,
+        "429": 582
+      },
+      "rounds": 1,
+      "seed": 317,
+      "starvation": {
+        "basic": 7,
+        "enterprise": 4,
+        "pro": 2
+      },
+      "tenants": 10
+    },
+    {
+      "checked_timestamp_seconds": 1798544762,
+      "client_no_response": 0,
+      "client_offered": 700,
+      "client_ok": 278,
+      "client_rejected": 422,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 12672,
+      "loans": {
+        "basic": 57,
+        "enterprise": 50,
+        "pro": 75
+      },
+      "provider_units": 12672,
+      "receipts": 396,
+      "responses": {
+        "200": 278,
+        "429": 422
+      },
+      "rounds": 2,
+      "seed": 829,
+      "starvation": {
+        "basic": 7,
+        "enterprise": 4,
+        "pro": 2
+      },
+      "tenants": 10
+    }
+  ],
+  "cpus": 0.65,
+  "driver_sha256": "072826a803cc0c9df243a100cd1444185b0a3a7aae95499832f5ef7ef15a1d4c",
+  "from_boot": true,
+  "sha256": "18af7286fdf6d3541f395f00b5ff4d26e354230ee1532a1e49a2567aa2cf6a17",
+  "summary": {
+    "borrowed": 182,
+    "charged_missing": 19,
+    "light_offered": 56,
+    "light_timely": 41,
+    "missing": {
+      "headers_deadline": 19
+    },
+    "outcomes": {
+      "0": 19,
+      "200": 377,
+      "429": 1004
+    },
+    "p95_ms": {
+      "admission_ms": 810.0,
+      "driver_lag": 2,
+      "elapsed_ms": 2464.7,
+      "outside_queue_and_provider": 2014.5,
+      "provider_ms": 608.7,
+      "queue_ms": 144.6,
+      "timely": 1674
+    },
+    "starvation": 13,
+    "steady_rps": 13.833,
+    "tenants": {
+      "t00": {
+        "charged_missing": 5,
+        "missing": 5,
+        "offered": 224,
+        "steady": 20,
+        "timely": 22
+      },
+      "t01": {
+        "charged_missing": 1,
+        "missing": 1,
+        "offered": 28,
+        "steady": 19,
+        "timely": 21
+      },
+      "t02": {
+        "charged_missing": 1,
+        "missing": 1,
+        "offered": 112,
+        "steady": 17,
+        "timely": 20
+      },
+      "t03": {
+        "charged_missing": 1,
+        "missing": 1,
+        "offered": 112,
+        "steady": 31,
+        "timely": 35
+      },
+      "t04": {
+        "charged_missing": 1,
+        "missing": 1,
+        "offered": 224,
+        "steady": 79,
+        "timely": 90
+      },
+      "t05": {
+        "charged_missing": 1,
+        "missing": 1,
+        "offered": 112,
+        "steady": 17,
+        "timely": 19
+      },
+      "t06": {
+        "charged_missing": 1,
+        "missing": 1,
+        "offered": 28,
+        "steady": 18,
+        "timely": 20
+      },
+      "t07": {
+        "charged_missing": 1,
+        "missing": 1,
+        "offered": 112,
+        "steady": 20,
+        "timely": 25
+      },
+      "t08": {
+        "charged_missing": 2,
+        "missing": 2,
+        "offered": 224,
+        "steady": 74,
+        "timely": 82
+      },
+      "t09": {
+        "charged_missing": 5,
+        "missing": 5,
+        "offered": 224,
+        "steady": 37,
+        "timely": 43
+      }
+    },
+    "timely": 377
+  },
+  "tuned": true
+}

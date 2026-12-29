@@ -376,7 +376,11 @@ async fn execute(
     if input.max_tokens > card.max_output_tokens {
         return Err(Problem::bad_request());
     }
-    app.store.enabled(&id).await?;
+    // The stub counts locally. The reserve transaction already checks both
+    // model fences atomically. Keep preflight before a remote count or retry.
+    if !matches!(app.provider, Provider::Stub(_)) || retry_of.is_some() {
+        app.store.enabled(&id).await?;
+    }
     let input_bound = tokio::time::timeout(
         Duration::from_secs(3),
         app.provider
@@ -457,7 +461,14 @@ async fn execute(
         app.store.cancel(tenant, &attempt.id).await?;
         return Err(StoreError::ProviderQuota.into());
     }
-    if matches!(dispatch, Ok(true)) {
+    if !matches!(dispatch, Ok(true)) {
+        // If dispatch never committed, release the reservation now. A late
+        // dispatch CAS and cancellation cannot both win. A committed or
+        // ambiguous dispatch is deliberately ineligible for cancellation.
+        if let Err(error) = app.store.cancel(tenant, &attempt.id).await {
+            tracing::warn!(attempt_id = %attempt.id, %error, "dispatch unresolved, retaining hold");
+        }
+    } else {
         let started = Instant::now();
         let observation = tokio::time::timeout(
             app.provider_timeout,

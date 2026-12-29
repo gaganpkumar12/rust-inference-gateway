@@ -51,6 +51,7 @@ def check():
         "provider_calls": "gateway_provider_duration_seconds_count",
         "borrowed_starts": "gateway_borrowed_starts_total",
         "starvation_events": "gateway_starvation_events_total",
+        "unserved_queue_events": "gateway_unserved_queue_events_total",
     }.items():
         values = {r["metric"]["tier"]: float(r["value"][1]) for r in query(expr, at)}
         if set(values) != TIERS or not all(map(math.isfinite, values.values())):

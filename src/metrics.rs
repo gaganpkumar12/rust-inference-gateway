@@ -20,6 +20,7 @@ pub struct Metrics {
     provider: HistogramVec,
     pub(crate) loans: IntCounterVec,
     pub(crate) starvation: IntCounterVec,
+    pub(crate) unserved: IntCounterVec,
     queued: IntGaugeVec,
     active: IntGaugeVec,
     borrowed: IntGaugeVec,
@@ -58,6 +59,10 @@ impl Metrics {
             starvation: counter(
                 "gateway_starvation_events_total",
                 "Continuous demand episodes without a start for at least one second.",
+            )?,
+            unserved: counter(
+                "gateway_unserved_queue_events_total",
+                "Episodes with a nonempty queue and zero active workers for a full second.",
             )?,
             queued: gauge(
                 "gateway_queue_depth",

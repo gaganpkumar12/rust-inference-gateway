@@ -4,6 +4,7 @@ from contextlib import ExitStack
 import json
 from pathlib import Path
 import socket
+import subprocess
 from threading import Event
 import time
 import unittest
@@ -64,6 +65,19 @@ class GatewayTests(unittest.TestCase):
             self.assertEqual(balance["held"], 2 * (4 + 32))
             self.assertEqual(balance["available"] + balance["held"] + balance["settled"], 1000)
 
+    def test_bootstrap_lost_frontier_write_recovers_and_rejects_schema_drift(self):
+        lab = Lab()
+        with lab.stack:
+            proxy = Faults(lab.stack, lab.endpoint)
+            proxy.arm("schema", count=2, before_commit=True)
+            env = dict(lab.env, DYNAMODB_ENDPOINT=proxy.url, FRONTIER_SHARDS="2")
+            subprocess.run([lab.binary, "init-local"], env=env, check=True, timeout=30)
+            self.assertEqual(len(proxy.events), 2)
+            bad = subprocess.run([lab.binary, "init-local"], env=dict(env, FRONTIER_SHARDS="16"),
+                                 capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("frontier shard count differs", bad.stderr)
+
     def test_uncontended_inference_read_budget(self):
         with Lab() as lab, ExitStack() as stack:
             faults = Faults(stack, lab.endpoint)
@@ -74,7 +88,7 @@ class GatewayTests(unittest.TestCase):
             answer = lab.infer("read-budget", base=replica)
             self.assertEqual(answer[0], 200)
             self.assertEqual(phases, ["reserved", "dispatch_started", "terminal"])
-            self.assertLessEqual(len(reads), 6)
+            self.assertLessEqual(len(reads), 3)
             self.assertEqual(lab.infer("read-budget"), answer)
             self.assertEqual(len(lab.sent()), 1)
 
@@ -148,6 +162,50 @@ class GatewayTests(unittest.TestCase):
             self.assertEqual(len(lab.status(second)[1]["attempts"]), 1)
             self.assertEqual(len(lab.sent()), 1)
             self.assertEqual(code, 200, second)
+
+    def test_duplicate_winning_last_slot_replays_instead_of_rejecting(self):
+        with Lab() as lab, ExitStack() as stack, ThreadPoolExecutor(1) as pool:
+            proxy = Faults(stack, lab.endpoint)
+            gateway, _ = lab.start_gateway(DYNAMODB_ENDPOINT=proxy.url)
+            reached, resume = Event(), Event()
+
+            def pause_lane(key):
+                if "#LANE#" in key:
+                    reached.set()
+                    resume.wait(5)
+
+            self.assertEqual(lab.infer("first-slot", "unresolved one")[0], 202)
+            proxy.before_get = pause_lane
+            duplicate = pool.submit(lab.infer, "last-slot", "unresolved two", base=gateway)
+            try:
+                self.assertTrue(reached.wait(5))
+                code, winner = lab.infer("last-slot", "unresolved two")
+                self.assertEqual(code, 202)
+                self.assertEqual(lab.admin("a/lanes/0")[1]["active_slots"], 2)
+            finally:
+                resume.set()
+            self.assertEqual(duplicate.result(timeout=10), (code, winner))
+            self.assertEqual(len(lab.sent()), 2)
+            self.assertEqual(len(lab.status(winner)[1]["attempts"]), 1)
+
+    def test_dispatch_not_committed_releases_reservation(self):
+        with Lab() as lab, ExitStack() as stack:
+            faults = Faults(stack, lab.endpoint)
+            gateway, _ = lab.start_gateway(DYNAMODB_ENDPOINT=faults.url)
+            faults.arm("dispatch_started", before_commit=True)
+            code, first = lab.infer("dispatch-before-commit", base=gateway)
+            self.assertTrue(faults.events)
+            self.assertEqual(code, 502, first)
+            self.assertEqual(lab.infer("dispatch-before-commit"), (code, first))
+            attempt, = lab.status(first)[1]["attempts"]
+            self.assertEqual(attempt["phase"], "cancelled")
+            self.assertFalse(attempt["slot_held"])
+            self.assertFalse(lab.sent())
+            lane = lab.admin("a/lanes/0")[1]
+            self.assertEqual(lane["active_slots"], 0)
+            balance = lane["periods"][str(lane["current"])]
+            self.assertEqual((balance["held"], balance["settled"]), (0, 0))
+            self.assertEqual(balance["available"], lane["limits"]["budget"])
 
     def test_uncertain_dispatch_is_never_reissued(self):
         with Lab() as lab, ExitStack() as stack:

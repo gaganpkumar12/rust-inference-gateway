@@ -305,8 +305,8 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "Starved now",
-      "description": "Number of tenants with sustained demand and no dispatch for one second.",
+      "title": "Tenants in a start gap",
+      "description": "Tenants with sustained demand and no new start for one second. This includes tenants with calls in flight. See the no-worker series below for continuous queued deprivation.",
       "datasource": {
         "type": "prometheus",
         "uid": "gateway-prom"
@@ -325,7 +325,7 @@
             "uid": "gateway-prom"
           },
           "expr": "sum(gateway_starved_tenants)",
-          "legendFormat": "Starved now",
+          "legendFormat": "Tenants in a start gap",
           "instant": true,
           "range": false,
           "editorMode": "code"
@@ -865,8 +865,8 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "Starvation episodes",
-      "description": "New one-second demand gaps without a start in the last 30 seconds. Counts each continuous episode once. Prometheus estimates at window edges.",
+      "title": "Start gaps and unserved queues",
+      "description": "Start gaps include repeated offers while other calls are running. No worker counts a continuously nonempty queue with zero active workers for at least one second. Both show increases over 30 seconds.",
       "datasource": {
         "type": "prometheus",
         "uid": "gateway-prom"
@@ -885,7 +885,19 @@
             "uid": "gateway-prom"
           },
           "expr": "sum by (tier) (increase(gateway_starvation_events_total[30s]))",
-          "legendFormat": "{{tier}}",
+          "legendFormat": "Start gaps · {{tier}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          },
+          "expr": "sum by (tier) (increase(gateway_unserved_queue_events_total[30s]))",
+          "legendFormat": "No worker · {{tier}}",
           "instant": false,
           "range": true,
           "editorMode": "code"
