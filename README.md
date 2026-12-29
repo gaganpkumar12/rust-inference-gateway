@@ -18,6 +18,12 @@ The gateway estimates when a worker can start the next request. If all workers l
 
 [Results and tradeoffs](verification/admission.md) · [Scorecard](demo/evidence/admission/comparison.html) · [Replay the evidence](demo/replay_admission.py)
 
+## 10× tenant traffic and variable latency
+
+With two workers, a 150 ms queue deadline and 40–720 ms simulated provider delays, the smaller tenant got **17/72 → 72/72** timely answers across four paired tests. Both tenants took turns sending 10× more traffic. The opt-in [isolation profile](fixtures/two-tenant-isolation.json) caps each tenant at one active job. Total timely answers fell from 279 to 220. The existing routing defaults remain unchanged.
+
+Run `make test-skew` with Docker running for a fresh local comparison, or `python3 demo/replay_skew.py demo/evidence/skew` to check the saved receipts. [Read the methodology and limits](verification/skew.md) or [open the per-request scorecard](demo/evidence/skew/comparison.html).
+
 ## Run locally
 
 Install Docker with Compose. From this directory:

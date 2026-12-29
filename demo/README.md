@@ -107,3 +107,7 @@ The audit pairs every HTTP 200, including warm-up, with a distinct provider atte
 Open the [local scorecard](evidence/admission/comparison.html). Start with the light-load row. An [earlier run](evidence/admission-idle-bug/summary.json) starved B even with a spare worker. Show the staggered-arrival regression in `tests/scheduler.rs`, then compare the two modes after the wake-up fix.
 
 Explain the two kinds of 429. A queue timeout costs the caller a wait. An early refusal lets it act sooner. Check the verified answer counts, their split by tenant and the longest interval without an answer before describing the benefit. The [experiment notes](../verification/admission.md) include fresh-run and offline replay commands.
+
+## Demonstrate two tenants with a 10× demand gap
+
+Open the [request timeline](evidence/skew/comparison.html) and expand the two spike runs. Both tenant identities can go a full twelve seconds without an answer in the shared control. Explain how one busy tenant can occupy both workers past the queue deadline. Then show the same offers with each tenant capped at one worker. The smaller tenant recovers, and the larger tenant completes fewer jobs. Discuss that choice using the [measured totals and the blocked-worker regression](../verification/skew.md).

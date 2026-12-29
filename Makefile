@@ -82,3 +82,8 @@ interview-burst:
 
 interview-scale:
 	STUB_DELAY_MS=180 $(PYTHON) demo/scale.py --total-workers 2 --out "$(OUT)"
+
+.PHONY: test-skew
+SKEW_OUT ?= evidence/skew-$(shell date +%Y%m%d-%H%M%S)
+test-skew: build
+	bash demo/run_skew.sh "$(SKEW_OUT)"

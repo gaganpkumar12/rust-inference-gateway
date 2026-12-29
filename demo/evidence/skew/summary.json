@@ -1,0 +1,358 @@
+{
+  "shared": {
+    "totals": {
+      "small": {
+        "offered": 72,
+        "timely": 17,
+        "max_misses": 12,
+        "worst_silence_ms": 12000,
+        "misses": {
+          "queue_timeout": 55
+        }
+      },
+      "large": {
+        "offered": 720,
+        "timely": 262,
+        "max_misses": 7,
+        "worst_silence_ms": 828,
+        "misses": {
+          "queue_timeout": 450,
+          "admission_rejected": 8
+        }
+      }
+    },
+    "trials": [
+      {
+        "pair": 1,
+        "profile": "mixed",
+        "small": {
+          "tenant": "b",
+          "offered": 24,
+          "timely": 9,
+          "p95_ms": 512,
+          "consecutive_misses": 5,
+          "silence_ms": 3135,
+          "misses": {
+            "queue_timeout": 15
+          }
+        },
+        "large": {
+          "tenant": "a",
+          "offered": 240,
+          "timely": 82,
+          "p95_ms": 549,
+          "consecutive_misses": 7,
+          "silence_ms": 461,
+          "misses": {
+            "queue_timeout": 156,
+            "admission_rejected": 2
+          }
+        },
+        "passed": false,
+        "driver_p95_ms": {
+          "a": 2,
+          "b": 7
+        },
+        "sends_with_warmup": 104,
+        "delay_counts": {
+          "110": 23,
+          "40": 23,
+          "320": 40,
+          "200": 18
+        },
+        "injected_p95_us": 322559
+      },
+      {
+        "pair": 2,
+        "profile": "mixed",
+        "small": {
+          "tenant": "a",
+          "offered": 24,
+          "timely": 8,
+          "p95_ms": 542,
+          "consecutive_misses": 6,
+          "silence_ms": 3479,
+          "misses": {
+            "queue_timeout": 16
+          }
+        },
+        "large": {
+          "tenant": "b",
+          "offered": 240,
+          "timely": 93,
+          "p95_ms": 527,
+          "consecutive_misses": 6,
+          "silence_ms": 402,
+          "misses": {
+            "queue_timeout": 147
+          }
+        },
+        "passed": false,
+        "driver_p95_ms": {
+          "b": 2,
+          "a": 2
+        },
+        "sends_with_warmup": 119,
+        "delay_counts": {
+          "40": 28,
+          "320": 41,
+          "110": 40,
+          "200": 10
+        },
+        "injected_p95_us": 322321
+      },
+      {
+        "pair": 3,
+        "profile": "spikes",
+        "small": {
+          "tenant": "b",
+          "offered": 12,
+          "timely": 0,
+          "p95_ms": null,
+          "consecutive_misses": 12,
+          "silence_ms": 12000,
+          "misses": {
+            "queue_timeout": 12
+          }
+        },
+        "large": {
+          "tenant": "a",
+          "offered": 120,
+          "timely": 45,
+          "p95_ms": 866,
+          "consecutive_misses": 5,
+          "silence_ms": 691,
+          "misses": {
+            "queue_timeout": 75
+          }
+        },
+        "passed": false,
+        "driver_p95_ms": {
+          "a": 2,
+          "b": 2
+        },
+        "sends_with_warmup": 55,
+        "delay_counts": {
+          "120": 6,
+          "60": 13,
+          "600": 18,
+          "720": 18
+        },
+        "injected_p95_us": 722314
+      },
+      {
+        "pair": 4,
+        "profile": "spikes",
+        "small": {
+          "tenant": "a",
+          "offered": 12,
+          "timely": 0,
+          "p95_ms": null,
+          "consecutive_misses": 12,
+          "silence_ms": 12000,
+          "misses": {
+            "queue_timeout": 12
+          }
+        },
+        "large": {
+          "tenant": "b",
+          "offered": 120,
+          "timely": 42,
+          "p95_ms": 908,
+          "consecutive_misses": 5,
+          "silence_ms": 828,
+          "misses": {
+            "queue_timeout": 72,
+            "admission_rejected": 6
+          }
+        },
+        "passed": false,
+        "driver_p95_ms": {
+          "b": 2,
+          "a": 2
+        },
+        "sends_with_warmup": 52,
+        "delay_counts": {
+          "120": 6,
+          "600": 14,
+          "720": 20,
+          "60": 12
+        },
+        "injected_p95_us": 722440
+      }
+    ],
+    "passed": false
+  },
+  "protected": {
+    "totals": {
+      "small": {
+        "offered": 72,
+        "timely": 72,
+        "max_misses": 0,
+        "worst_silence_ms": 1561,
+        "misses": {}
+      },
+      "large": {
+        "offered": 720,
+        "timely": 148,
+        "max_misses": 9,
+        "worst_silence_ms": 826,
+        "misses": {
+          "queue_timeout": 572
+        }
+      }
+    },
+    "trials": [
+      {
+        "pair": 1,
+        "profile": "mixed",
+        "small": {
+          "tenant": "b",
+          "offered": 24,
+          "timely": 24,
+          "p95_ms": 395,
+          "consecutive_misses": 0,
+          "silence_ms": 747,
+          "misses": {}
+        },
+        "large": {
+          "tenant": "a",
+          "offered": 240,
+          "timely": 47,
+          "p95_ms": 534,
+          "consecutive_misses": 8,
+          "silence_ms": 399,
+          "misses": {
+            "queue_timeout": 193
+          }
+        },
+        "passed": true,
+        "driver_p95_ms": {
+          "a": 2,
+          "b": 2
+        },
+        "sends_with_warmup": 84,
+        "delay_counts": {
+          "320": 30,
+          "110": 27,
+          "40": 18,
+          "200": 9
+        },
+        "injected_p95_us": 322397
+      },
+      {
+        "pair": 2,
+        "profile": "mixed",
+        "small": {
+          "tenant": "a",
+          "offered": 24,
+          "timely": 24,
+          "p95_ms": 396,
+          "consecutive_misses": 0,
+          "silence_ms": 715,
+          "misses": {}
+        },
+        "large": {
+          "tenant": "b",
+          "offered": 240,
+          "timely": 46,
+          "p95_ms": 547,
+          "consecutive_misses": 9,
+          "silence_ms": 540,
+          "misses": {
+            "queue_timeout": 194
+          }
+        },
+        "passed": true,
+        "driver_p95_ms": {
+          "b": 2,
+          "a": 2
+        },
+        "sends_with_warmup": 82,
+        "delay_counts": {
+          "320": 32,
+          "110": 25,
+          "40": 17,
+          "200": 8
+        },
+        "injected_p95_us": 322268
+      },
+      {
+        "pair": 3,
+        "profile": "spikes",
+        "small": {
+          "tenant": "b",
+          "offered": 12,
+          "timely": 12,
+          "p95_ms": 791,
+          "consecutive_misses": 0,
+          "silence_ms": 1561,
+          "misses": {}
+        },
+        "large": {
+          "tenant": "a",
+          "offered": 120,
+          "timely": 30,
+          "p95_ms": 812,
+          "consecutive_misses": 6,
+          "silence_ms": 686,
+          "misses": {
+            "queue_timeout": 90
+          }
+        },
+        "passed": true,
+        "driver_p95_ms": {
+          "a": 2,
+          "b": 2
+        },
+        "sends_with_warmup": 50,
+        "delay_counts": {
+          "600": 22,
+          "120": 6,
+          "60": 19,
+          "720": 3
+        },
+        "injected_p95_us": 720613
+      },
+      {
+        "pair": 4,
+        "profile": "spikes",
+        "small": {
+          "tenant": "a",
+          "offered": 12,
+          "timely": 12,
+          "p95_ms": 799,
+          "consecutive_misses": 0,
+          "silence_ms": 1559,
+          "misses": {}
+        },
+        "large": {
+          "tenant": "b",
+          "offered": 120,
+          "timely": 25,
+          "p95_ms": 867,
+          "consecutive_misses": 7,
+          "silence_ms": 826,
+          "misses": {
+            "queue_timeout": 95
+          }
+        },
+        "passed": true,
+        "driver_p95_ms": {
+          "b": 2,
+          "a": 2
+        },
+        "sends_with_warmup": 45,
+        "delay_counts": {
+          "60": 16,
+          "600": 18,
+          "120": 4,
+          "720": 7
+        },
+        "injected_p95_us": 721919
+      }
+    ],
+    "passed": true
+  },
+  "sends_with_warmup": 591
+}

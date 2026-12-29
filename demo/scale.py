@@ -43,12 +43,13 @@ def p95(values):
     return sorted(values)[math.ceil(len(values) * 0.95) - 1] if values else None
 
 
-def driver_rows(home, label, rate, seconds, directory, schedule):
+def driver_rows(home, label, rates, seconds, directory, schedule, prefixes=None):
     start_ms = int(time.time() * 1000) + 2500
     with ExitStack() as stack:
         runs = []
         for tenant in schedule["launch_order"]:
             lab = home[tenant]
+            rate = rates[tenant]
             path = directory / f"{label}-{tenant}.json"
             output = path.with_suffix(".jsonl")
             config = {
@@ -58,6 +59,8 @@ def driver_rows(home, label, rate, seconds, directory, schedule):
                 "prompt_bytes": 32, "max_tokens": 16,
                 "targets": [{"base_url": lab.gateway, "token_env": "DEMO_JWT", "weight": 1}],
             }
+            if prefixes is not None:
+                config["prompt_prefixes"] = prefixes[tenant]
             path.write_text(json.dumps(config, indent=2) + "\n")
             process = subprocess.Popen([lab.binary.with_name("gateway-load"), path, output],
                                        env={**lab.env, "DEMO_JWT": lab.tokens[tenant]})
@@ -70,6 +73,7 @@ def driver_rows(home, label, rate, seconds, directory, schedule):
             runs.append((tenant, process, output))
         rows = {}
         for tenant, process, output in runs:
+            rate = rates[tenant]
             check(process.wait(timeout=seconds + WARMUP + 20) == 0, f"{tenant} load generator failed")
             rows[tenant] = [json.loads(line) for line in output.read_text().splitlines()]
             check(len(rows[tenant]) == rate * (WARMUP + seconds), f"{tenant} lost scheduled sample records")
@@ -87,7 +91,12 @@ def verify_success(tenant, lab, row):
     return {"request_id": row["request_id"], "attempt_id": attempt["attempt_id"], "settled_units": attempt["cost"]["amount"]}
 
 
-def trial(cell_count, label, rate, seconds, directory, total_workers, schedule):
+def trial(cell_count, label, rate, seconds, directory, total_workers, schedule, *,
+          cell_route=None, prefixes=None):
+    rates = rate if isinstance(rate, dict) else {t: rate for t in TENANTS}
+    if cell_route is not None:
+        check(cell_count == 1 and cell_route["shared_workers"] == total_workers
+              and cell_route["reserved_workers"] == 0, "unexpected capacity")
     with ExitStack() as stack:
         groups = [TENANTS] if cell_count == 1 else [(tenant,) for tenant in TENANTS]
         cells = []
@@ -95,7 +104,7 @@ def trial(cell_count, label, rate, seconds, directory, total_workers, schedule):
         for group in groups:
             shared_stub = cells[0][1] if cells else None
             lab = stack.enter_context(Lab(fairness=True, provider_timeout=1200,
-                                          routing=routing(group, workers_per_cell), shared_stub=shared_stub))
+                                          routing=cell_route or routing(group, workers_per_cell), shared_stub=shared_stub))
             cells.append((group, lab))
         home = {tenant: lab for group, lab in cells for tenant in group}
         check(len({lab.env["TABLE_NAME"] for _, lab in cells}) == cell_count, "cells must have distinct table names")
@@ -103,7 +112,7 @@ def trial(cell_count, label, rate, seconds, directory, total_workers, schedule):
             for tenant, other in (("a", "b"), ("b", "a")):
                 code, _ = home[other].infer("wrong-home", tenant=tenant, token=home[other].issuer.token(tenant))
                 check(code == 403, f"wrong home accepted tenant {tenant}: HTTP {code}")
-        rows = driver_rows(home, label, rate, seconds, directory, schedule)
+        rows = driver_rows(home, label, rates, seconds, directory, schedule, prefixes)
         for _, lab in cells:
             lab.process("reconciler")
 
@@ -135,6 +144,11 @@ def trial(cell_count, label, rate, seconds, directory, total_workers, schedule):
             }],
             "charged_successes": charged,
         }
+        if prefixes is not None:
+            proof["provider_timings"] = {
+                aid: json.loads((cells[0][1].journal / f"{aid}.latency").read_text())
+                for aid in sorted(sent)
+            }
         (directory / f"{label}-proof.json").write_text(json.dumps(proof, indent=2) + "\n")
         steady = [row for samples in rows.values() for row in samples if row["steady"]]
         qualified = [row for row in steady if row["status"] == 200 and row["end_to_end_ms"] <= DEADLINE_MS]

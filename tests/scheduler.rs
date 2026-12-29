@@ -283,3 +283,67 @@ async fn idle_peer_wakes_for_staggered_arrivals_while_first_worker_is_busy() {
         tokio::task::yield_now().await;
     }
 }
+
+#[tokio::test]
+async fn full_noisy_queue_cannot_block_the_other_tenants_worker() {
+    use rust_inference_gateway::config::Routing;
+    let route: Routing =
+        serde_json::from_str(include_str!("../fixtures/two-tenant-isolation.json")).unwrap();
+    route.validate().unwrap();
+    assert_eq!((route.shared_workers, route.reserved_workers), (2, 0));
+    for (noisy, quiet) in [("a", "b"), ("b", "a")] {
+        assert!(route.tenants[noisy].queue_limit < route.shared_queue);
+        for protected in [false, true] {
+            let mut tenants = route.capacity();
+            if !protected {
+                for tenant in &mut tenants {
+                    tenant.max_active = 8;
+                }
+            }
+            let s = Scheduler::new(tenants, route.shared_workers, 0, route.shared_queue);
+            let gate = Arc::new(Semaphore::new(0));
+            let (tx, mut rx) = mpsc::unbounded_channel();
+            let mut active = Vec::new();
+            let slots = if protected { 1 } else { 2 };
+            for _ in 0..slots {
+                let gate = gate.clone();
+                let tx = tx.clone();
+                active.push(
+                    enqueue(s.run(noisy, LONG, async move {
+                        tx.send(()).unwrap();
+                        gate.acquire().await.unwrap().forget();
+                    }))
+                    .await,
+                );
+                tokio::time::timeout(LONG, rx.recv())
+                    .await
+                    .unwrap()
+                    .unwrap();
+            }
+            let mut backlog = Vec::new();
+            for _ in 0..route.tenants[noisy].queue_limit {
+                backlog.push(enqueue(s.run(noisy, LONG, async {})).await);
+            }
+            assert_eq!(
+                s.run(noisy, LONG, async {}).await,
+                Err(QueueError::TenantFull)
+            );
+            // No noisy job is released until after the quiet request returns.
+            let answer = s.run(quiet, Duration::from_millis(150), async { 42 }).await;
+            assert_eq!(
+                answer,
+                if protected {
+                    Ok(42)
+                } else {
+                    Err(QueueError::Expired)
+                }
+            );
+            drop(backlog);
+            gate.add_permits(slots);
+            for job in active {
+                job.await.unwrap();
+            }
+            tokio::time::timeout(LONG, s.drain()).await.unwrap();
+        }
+    }
+}
