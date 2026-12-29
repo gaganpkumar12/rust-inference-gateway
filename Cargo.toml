@@ -17,11 +17,11 @@ cloud-telemetry = ["dep:opentelemetry", "dep:opentelemetry_sdk", "dep:openteleme
 anyhow = "1"
 axum = "0.8"
 aws-config = { version = "1", default-features = false, features = ["rt-tokio", "rustls", "credentials-process"] }
-aws-sdk-dynamodb = "1"
-aws-sdk-bedrockruntime = { version = "1", optional = true }
-aws-sdk-cloudwatchlogs = { version = "1", optional = true }
+aws-sdk-dynamodb = { version = "1", default-features = false, features = ["default-https-client", "rt-tokio"] }
+aws-sdk-bedrockruntime = { version = "1", default-features = false, features = ["default-https-client", "rt-tokio"], optional = true }
+aws-sdk-cloudwatchlogs = { version = "1", default-features = false, features = ["default-https-client", "rt-tokio"], optional = true }
 hex = "0.4"
-jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
+jsonwebtoken = { version = "10", default-features = false, features = ["aws_lc_rs"] }
 rand = "0.9"
 opentelemetry = { version = "0.32", optional = true, default-features = false, features = ["trace"] }
 opentelemetry_sdk = { version = "0.32", optional = true, default-features = false, features = ["trace"] }
