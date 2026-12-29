@@ -39,7 +39,11 @@ demo-budget-burst: build
 drill-recovery: build
 	$(PYTHON) tests/acceptance.py GatewayTests.test_uncertain_dispatch_is_never_reissued GatewayTests.test_timeout_after_charge_retains_and_later_settles_hold GatewayTests.test_lane_epoch_rejects_stale_reserve_but_allows_old_settle
 
-verify: test
+.PHONY: test-scheduler-evidence
+test-scheduler-evidence:
+	$(PYTHON) -m unittest discover -s demo -p 'test_*.py'
+
+verify: test test-scheduler-evidence
 	$(CARGO) fmt --check
 	$(CARGO) clippy --locked --all-targets -- -D warnings
 	docker compose config -q
@@ -78,3 +82,18 @@ interview-burst:
 
 interview-scale:
 	STUB_DELAY_MS=180 $(PYTHON) demo/scale.py --total-workers 2 --out "$(OUT)"
+
+.PHONY: test-skew
+SKEW_OUT ?= evidence/skew-$(shell date +%Y%m%d-%H%M%S)
+test-skew: build
+	bash demo/run_skew.sh "$(SKEW_OUT)"
+
+.PHONY: test-elastic
+ELASTIC_OUT ?= evidence/elastic-$(shell date +%Y%m%d-%H%M%S)
+test-elastic: build
+	bash demo/run_skew.sh "$(ELASTIC_OUT)" --elastic
+
+.PHONY: test-tiers
+TIERS_OUT ?= evidence/tiers-$(shell date +%Y%m%d-%H%M%S)
+test-tiers: build
+	bash demo/run_skew.sh "$(TIERS_OUT)" --tiers

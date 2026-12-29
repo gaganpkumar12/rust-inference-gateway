@@ -1,0 +1,355 @@
+{
+  "provider_receipts_and_ledger_totals": [
+    {
+      "tenants": [
+        "a",
+        "b"
+      ],
+      "physical_attempt_ids": [
+        "02de4422-8cba-47b3-9ac2-cfa08244bce1",
+        "045dd54a-dd63-4be2-966c-83dce5954e3c",
+        "07c799a1-437d-479e-be06-c268163fdda4",
+        "0fdd8477-332b-467e-978f-8c7831d3a92b",
+        "1b4cd5aa-d35d-4f93-9969-36a868891b57",
+        "2d16df91-b881-4265-a985-b5a17a17fbfc",
+        "30a57adb-88eb-4dd2-b4fe-bf218e21c7f4",
+        "3368d3c3-0516-46ef-83c6-ce2efd09f419",
+        "3bd33390-e819-447f-8a49-dcdce1f2f9f3",
+        "3c117cd6-ee17-4d88-8eb5-735e0e443ba2",
+        "3d1d7d8c-1319-4c87-9d76-416d5f687cd1",
+        "4dae0370-0776-437f-bb1f-7a55f9e2cc29",
+        "53aaaeb7-e95f-4801-bc7a-1e8bdc48c78b",
+        "5726a5dd-9713-4a53-b800-5143823c2e83",
+        "59938db6-15f3-44f6-96d3-ae1cab88e1e5",
+        "5a103b71-6edb-47ef-ac64-8c565d7509a0",
+        "5df2b776-26f4-4f2e-8613-8bb5808f29a6",
+        "5e46439f-12a5-45a5-bf5c-42b44a4f7202",
+        "66d47134-8a74-4449-a5c2-e5215c4fd015",
+        "6aeb3561-8225-4f76-9084-162d7deb08fb",
+        "724b0e74-37e2-44d9-a71e-b5e5628a5f66",
+        "72ad54da-32e8-4b4c-8ed3-b2462dd58dd4",
+        "72ddc864-1c43-470f-9106-d7a51c0de681",
+        "73ef0f17-92c6-4e98-bf6b-5bd271031f24",
+        "852af878-f4db-47c4-99f1-504e0812022d",
+        "899333b8-38ef-4c48-8c40-8e12d01c6d37",
+        "8be63aab-a092-42e2-a059-9ed7dccd10c0",
+        "8d6dac95-b21d-4f3b-a577-70070a4e4fd5",
+        "8f267742-5775-443f-b3a4-d3ee81eef583",
+        "8f9d84a5-9f2f-4d82-b19c-86cf78c0753f",
+        "8fdc78c1-6a20-460a-975d-a4e0024e2e6a",
+        "930ee50d-c1bc-4950-915d-04956892334b",
+        "94179946-f1d6-4096-8365-15d23b9302f2",
+        "97b06f4b-ea1f-4f60-8003-6ef986c9be83",
+        "99fdf58b-7ea9-4df1-95b0-82ae7301eeeb",
+        "9acaaafc-3ee5-428a-af15-20bec9500b13",
+        "a0c06cd5-d90b-4e7a-ba4d-768ae0f35a54",
+        "a94c8f1b-1baf-4cab-8eba-ec7c8d92082a",
+        "ad8bd0f7-f8e1-481e-8787-9c4bd3aa9e8d",
+        "bb47151a-e3d2-4425-a938-2f61cf0fede5",
+        "be0b7580-96f3-4ea8-a31c-9f05b0434153",
+        "bfecafaf-27e8-4118-a9cc-b5911bbeb83c",
+        "c0359e04-c937-4b19-859d-94109bfcd434",
+        "c85921eb-0ec1-4ba7-bab4-4e3f710f5260",
+        "caa7bac7-32a8-4bbf-92cc-3a21913e96c8",
+        "d4ff6536-885c-40a9-9607-ea78b56816c2",
+        "d52e5d83-2068-4d81-9b4c-431dea3c7793",
+        "d657f8f4-da8b-4710-903d-63c8e2400b98",
+        "da8b895e-fd36-4db3-a8e8-7316c03d827d",
+        "dbedfb82-7c05-4acb-9042-446695fd1883",
+        "e3ced51d-2ae8-4e38-9dc4-2e01bb02b4fd",
+        "eaff0d7f-05bb-460b-a492-409a788b6129",
+        "eb46f6ab-f7a5-41c5-92da-bb663bec0980",
+        "f648249d-a990-4313-aef7-d63e3996ec7b",
+        "f6810bb9-cfe4-4ce4-8aac-d5ebf637d3cd",
+        "f9fc93b3-cbaa-4426-a151-2b4c828e3f78"
+      ],
+      "settled_units": 1792
+    }
+  ],
+  "charged_successes": {
+    "a": [
+      {
+        "request_id": "7ecd7cd818b975c429f9d3bc55e1fc63f9542ca444a8094806357b7d8dccc9a9",
+        "attempt_id": "59938db6-15f3-44f6-96d3-ae1cab88e1e5",
+        "settled_units": 32
+      },
+      {
+        "request_id": "67f8d49066e5a60f604d25cac9d5fa2687a3a8a9b990bc1326c7dc92db63be4c",
+        "attempt_id": "3bd33390-e819-447f-8a49-dcdce1f2f9f3",
+        "settled_units": 32
+      },
+      {
+        "request_id": "5e1c8aad8fd207dba6944151ca6e09e6b47a84b3b202c500ddb45e814ffa5a07",
+        "attempt_id": "0fdd8477-332b-467e-978f-8c7831d3a92b",
+        "settled_units": 32
+      },
+      {
+        "request_id": "55aaf3d3ce0ed2af74c714fdecb5a3d0b68a2250f9077889f0850a244e1d7c97",
+        "attempt_id": "be0b7580-96f3-4ea8-a31c-9f05b0434153",
+        "settled_units": 32
+      },
+      {
+        "request_id": "cc9349ef81ae4a601e37b6b9fe9803093aec52807c66bb92454b14e2366f5922",
+        "attempt_id": "3c117cd6-ee17-4d88-8eb5-735e0e443ba2",
+        "settled_units": 32
+      },
+      {
+        "request_id": "c4c051be6610e8d1d689e44fd35090511a9ab525320727a5e9e6f6c973cd0747",
+        "attempt_id": "e3ced51d-2ae8-4e38-9dc4-2e01bb02b4fd",
+        "settled_units": 32
+      },
+      {
+        "request_id": "d25bd261956630c605197f3301664fd8bec2bfb0c3a0b507c0a42060be8272fd",
+        "attempt_id": "a94c8f1b-1baf-4cab-8eba-ec7c8d92082a",
+        "settled_units": 32
+      },
+      {
+        "request_id": "e16b19c4bc8e3b220386d7e943633e4510be542dc82779fd563315856aee957c",
+        "attempt_id": "6aeb3561-8225-4f76-9084-162d7deb08fb",
+        "settled_units": 32
+      },
+      {
+        "request_id": "4a7f62081fc1dfc5250e1286b4423e170048463b1e18420c8c6a1f94df760d5a",
+        "attempt_id": "a0c06cd5-d90b-4e7a-ba4d-768ae0f35a54",
+        "settled_units": 32
+      },
+      {
+        "request_id": "5e5c2627d9754bf9d053968c70382d5be75e98d243a6610a0f47bb2f99900590",
+        "attempt_id": "8f267742-5775-443f-b3a4-d3ee81eef583",
+        "settled_units": 32
+      },
+      {
+        "request_id": "a726f2750653a324696e1e88b813374ff2d2f7e7f7d318cb5da7c5e8273dacf3",
+        "attempt_id": "5a103b71-6edb-47ef-ac64-8c565d7509a0",
+        "settled_units": 32
+      },
+      {
+        "request_id": "090326e79cc79acfa907909525dc3f7eb1d480cbc94344c59382f846c4c63e2c",
+        "attempt_id": "c85921eb-0ec1-4ba7-bab4-4e3f710f5260",
+        "settled_units": 32
+      },
+      {
+        "request_id": "c18173d5efafce181d24c0c96fbddb95927b4f29138d57281a5c5678c11fe069",
+        "attempt_id": "8fdc78c1-6a20-460a-975d-a4e0024e2e6a",
+        "settled_units": 32
+      },
+      {
+        "request_id": "87b7b225543f8fe244690a3ad41bc1844cb8e45b4780ab05de5d217008e46a47",
+        "attempt_id": "66d47134-8a74-4449-a5c2-e5215c4fd015",
+        "settled_units": 32
+      },
+      {
+        "request_id": "1f16a9ad90951e752a9171187719c4c14e421e6ec757301c5cfaac0ec61da80c",
+        "attempt_id": "724b0e74-37e2-44d9-a71e-b5e5628a5f66",
+        "settled_units": 32
+      },
+      {
+        "request_id": "4b97c5268f0c2481018edfa6058710233cbd6f1632751cc8309a6768d3fc249f",
+        "attempt_id": "3d1d7d8c-1319-4c87-9d76-416d5f687cd1",
+        "settled_units": 32
+      },
+      {
+        "request_id": "7125906cc703380e01697e6dbad4f67408da81aa8e9ba19fd42d846b4967c816",
+        "attempt_id": "94179946-f1d6-4096-8365-15d23b9302f2",
+        "settled_units": 32
+      },
+      {
+        "request_id": "73651ea93c9fc0bb9f4ec20e88cdbcad53a603fb5bdcab15af2118b3698d4039",
+        "attempt_id": "eaff0d7f-05bb-460b-a492-409a788b6129",
+        "settled_units": 32
+      },
+      {
+        "request_id": "039a53cc47c930d6c30f598122288ccd1c620543354db1f81aa40d44db5f203e",
+        "attempt_id": "ad8bd0f7-f8e1-481e-8787-9c4bd3aa9e8d",
+        "settled_units": 32
+      },
+      {
+        "request_id": "6f91be794ed873c9c9ea509db30178ba9d2e184fc04ed8f64bc432b268e5a543",
+        "attempt_id": "5df2b776-26f4-4f2e-8613-8bb5808f29a6",
+        "settled_units": 32
+      },
+      {
+        "request_id": "ed83356d872d3a271327e9f5715483ffa5d6aef863df3b35944e1597ddd8f2d7",
+        "attempt_id": "da8b895e-fd36-4db3-a8e8-7316c03d827d",
+        "settled_units": 32
+      },
+      {
+        "request_id": "9b3cb16730a80a999b614b75e5ea438689bd6633fb50a468b5771ebcc45e5abc",
+        "attempt_id": "53aaaeb7-e95f-4801-bc7a-1e8bdc48c78b",
+        "settled_units": 32
+      },
+      {
+        "request_id": "d43f8dde4c848d75fa398dfbc3b99e36682e7ef5aa82b6eec5c9a72d808e4427",
+        "attempt_id": "2d16df91-b881-4265-a985-b5a17a17fbfc",
+        "settled_units": 32
+      },
+      {
+        "request_id": "6bdc5eb1a711a315567665cc9d1301ace7ea0d3029e2aafc4abb519923c9de33",
+        "attempt_id": "caa7bac7-32a8-4bbf-92cc-3a21913e96c8",
+        "settled_units": 32
+      },
+      {
+        "request_id": "177b2b9434c5b4636e3402c952e3c09cc9bc349eade540669769fdd590dcdc58",
+        "attempt_id": "d4ff6536-885c-40a9-9607-ea78b56816c2",
+        "settled_units": 32
+      },
+      {
+        "request_id": "0a3023d9b2a541ae042824cb429990fdaaeba52289ba7d80ef65248f86ad477f",
+        "attempt_id": "9acaaafc-3ee5-428a-af15-20bec9500b13",
+        "settled_units": 32
+      },
+      {
+        "request_id": "febd85eab31393bb103d64338332c6ae052eec8674c9433f398c5cd39c00da2a",
+        "attempt_id": "eb46f6ab-f7a5-41c5-92da-bb663bec0980",
+        "settled_units": 32
+      },
+      {
+        "request_id": "5e9d030642df833dbd6a76202bc7f7d60a473c3451e1c98438678e4fd5ea84a2",
+        "attempt_id": "72ad54da-32e8-4b4c-8ed3-b2462dd58dd4",
+        "settled_units": 32
+      }
+    ],
+    "b": [
+      {
+        "request_id": "3dd3210c10ff695c5a059625cb9602cae292eb1cfa58136e4a40e69061992372",
+        "attempt_id": "5726a5dd-9713-4a53-b800-5143823c2e83",
+        "settled_units": 32
+      },
+      {
+        "request_id": "a3a19471555f33a211be1e5a8004840afe8be1ff485f2f367fa7074b2b091a94",
+        "attempt_id": "045dd54a-dd63-4be2-966c-83dce5954e3c",
+        "settled_units": 32
+      },
+      {
+        "request_id": "07b65dcb2f7cac19cde2573f60d33466808f0bf16c1292e3d19d8f893e692377",
+        "attempt_id": "bb47151a-e3d2-4425-a938-2f61cf0fede5",
+        "settled_units": 32
+      },
+      {
+        "request_id": "657a4672819decbdde7e38ee55c4e4b15d01befb6ba4d9fe68d03424dc1a2293",
+        "attempt_id": "99fdf58b-7ea9-4df1-95b0-82ae7301eeeb",
+        "settled_units": 32
+      },
+      {
+        "request_id": "3112a2439951951a00df384e629d1066d539a271681bc25c79dec2cf01dbad8f",
+        "attempt_id": "899333b8-38ef-4c48-8c40-8e12d01c6d37",
+        "settled_units": 32
+      },
+      {
+        "request_id": "c9b622d5059ae5899af6b651f3e7ad6ed26363b73a0f0358acb53e8b2c985aff",
+        "attempt_id": "02de4422-8cba-47b3-9ac2-cfa08244bce1",
+        "settled_units": 32
+      },
+      {
+        "request_id": "332e1b10dd28bd0ef5a16bade11660fab0e7e229ec9b914375de3ba1007ad725",
+        "attempt_id": "8d6dac95-b21d-4f3b-a577-70070a4e4fd5",
+        "settled_units": 32
+      },
+      {
+        "request_id": "f27da106edcf4ac1ceb56b3272197a69d2260e1ddde6a44ae239f6c94e9566e9",
+        "attempt_id": "bfecafaf-27e8-4118-a9cc-b5911bbeb83c",
+        "settled_units": 32
+      },
+      {
+        "request_id": "2f8182c948679c20f241b271296e345a3234be6e745ddaa23a73c880bfe5ddd1",
+        "attempt_id": "930ee50d-c1bc-4950-915d-04956892334b",
+        "settled_units": 32
+      },
+      {
+        "request_id": "f5ea7bccd9675a6c3d4908bfcb10318f3c5efb9ed1b1ac01af83dad0b393908f",
+        "attempt_id": "f9fc93b3-cbaa-4426-a151-2b4c828e3f78",
+        "settled_units": 32
+      },
+      {
+        "request_id": "8241bd626002dc5c4a63f1396e1bced5aa81fdb1e38adbb727962dc1ec630ff6",
+        "attempt_id": "97b06f4b-ea1f-4f60-8003-6ef986c9be83",
+        "settled_units": 32
+      },
+      {
+        "request_id": "504568e631735c516465890299c5f25a3270e222065774da0c6c59368540abca",
+        "attempt_id": "dbedfb82-7c05-4acb-9042-446695fd1883",
+        "settled_units": 32
+      },
+      {
+        "request_id": "a02b4e50ae2f194bd6b3cad3795ad25c52e41ef758352b7b44026e6d43a58e4b",
+        "attempt_id": "f6810bb9-cfe4-4ce4-8aac-d5ebf637d3cd",
+        "settled_units": 32
+      },
+      {
+        "request_id": "6e32f3bbb5d962a48ccd39ea56795e57b320bbe8996e0cc8a9b971570b0b5bee",
+        "attempt_id": "1b4cd5aa-d35d-4f93-9969-36a868891b57",
+        "settled_units": 32
+      },
+      {
+        "request_id": "cea14c34dc6a897d6ea6caf40f7b47b3a9fa97e7abda7c192c0a4e7d070dafb2",
+        "attempt_id": "5e46439f-12a5-45a5-bf5c-42b44a4f7202",
+        "settled_units": 32
+      },
+      {
+        "request_id": "d40f6596b7c7768287f0a95d9160a19f2625ba25420eee9fca2bd91e99842c17",
+        "attempt_id": "8be63aab-a092-42e2-a059-9ed7dccd10c0",
+        "settled_units": 32
+      },
+      {
+        "request_id": "f227aee95762a9c5d40730ba756e29da5035ce36f3037f225e9412fdddaa1a07",
+        "attempt_id": "3368d3c3-0516-46ef-83c6-ce2efd09f419",
+        "settled_units": 32
+      },
+      {
+        "request_id": "e992f63b41d2e232fd6b350e4ed2a1e818a34fe57131557cc702dbd0eab3e795",
+        "attempt_id": "d52e5d83-2068-4d81-9b4c-431dea3c7793",
+        "settled_units": 32
+      },
+      {
+        "request_id": "410b0e3fc821b01193319e4290e8172dd83cfa4b48e5ad758be8670bfe68fdfe",
+        "attempt_id": "852af878-f4db-47c4-99f1-504e0812022d",
+        "settled_units": 32
+      },
+      {
+        "request_id": "bc51f725086bd3b9f0ddf3125efa9873be6ee9414832435f843a4ac89393af2b",
+        "attempt_id": "30a57adb-88eb-4dd2-b4fe-bf218e21c7f4",
+        "settled_units": 32
+      },
+      {
+        "request_id": "7377bcc18ec37c1403fda5444eb3e328ba8d0bd4d9e125b132cec92a89b99712",
+        "attempt_id": "72ddc864-1c43-470f-9106-d7a51c0de681",
+        "settled_units": 32
+      },
+      {
+        "request_id": "0cc0ee9a3717699c7ee1b64cbce41be187c9e3939107795af1170ced98b10877",
+        "attempt_id": "c0359e04-c937-4b19-859d-94109bfcd434",
+        "settled_units": 32
+      },
+      {
+        "request_id": "a2cacd24a9fcacb5aac6eea021bf32240913aa1850b360f37fe8db40de427da3",
+        "attempt_id": "f648249d-a990-4313-aef7-d63e3996ec7b",
+        "settled_units": 32
+      },
+      {
+        "request_id": "5714fd262a66245f5dd1959ff7d160d9afec777bac3fb510f5c7fa7310f27da0",
+        "attempt_id": "d657f8f4-da8b-4710-903d-63c8e2400b98",
+        "settled_units": 32
+      },
+      {
+        "request_id": "5d545393d91c23773e7069da7fd3d125f4846855e024b668997e5f4c4a194ee3",
+        "attempt_id": "07c799a1-437d-479e-be06-c268163fdda4",
+        "settled_units": 32
+      },
+      {
+        "request_id": "164512cc4b8f04e773ba77654c558b7c5e3f5320b655d658f32f50f2adc95530",
+        "attempt_id": "73ef0f17-92c6-4e98-bf6b-5bd271031f24",
+        "settled_units": 32
+      },
+      {
+        "request_id": "597da96fb6bb3a369d5c5acc50b1bfff1e95a607fa239e7a7e3250dc77b19cfe",
+        "attempt_id": "4dae0370-0776-437f-bb1f-7a55f9e2cc29",
+        "settled_units": 32
+      },
+      {
+        "request_id": "31223a169aece52535218ae4cdfe3a62834c55b1157028cc05249bc2562da581",
+        "attempt_id": "8f9d84a5-9f2f-4d82-b19c-86cf78c0753f",
+        "settled_units": 32
+      }
+    ]
+  }
+}

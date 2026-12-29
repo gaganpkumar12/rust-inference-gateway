@@ -74,3 +74,48 @@ If the two-cell throughput is similar to the one-cell result, say so. The offere
 | How would you handle a tenant larger than one cell? | Give that tenant disjoint credit and slot grants with explicit ownership. Transfer grants only after the old owner is fenced or reconciled. Measure the capacity lost to unused grants and routing skew. |
 
 Portfolio line: **Built and failure-tested a Rust inference gateway with durable budget reservations, provider receipt reconciliation and tenant isolation. Verified two funded attempts from 100 concurrent requests across two replicas, then measured one-cell versus two-cell goodput with equal worker and provider capacity.**
+
+## Who gets useful responses under load?
+
+The results in this section predate the scheduler fix. Running the commands today measures the current implementation.
+
+With the existing local harness, gateway binaries and DynamoDB Local running, reproduce the paired experiment from the repository root. Choose a fresh output directory each time.
+
+~~~sh
+STUB_DELAY_MS=180 python3 demo/scale.py --seconds 12 --rate 12 --total-workers 2 --seed 117 --max-skew-ms 60 --out evidence/new-pairs
+python3 demo/fairness_audit.py demo/evidence/offsets-117
+python3 -m unittest discover -s demo -p test_fairness_audit.py
+~~~
+
+The last two commands work offline. The generator schedules each tenant independently at 12 requests per second. A seed selects which tenant starts first and a bounded arrival offset. Each pair repeats the same relative schedule across layouts. The next pair reverses the leading tenant and layout order. Use `--max-skew-ms 0` for simultaneous scheduled starts.
+
+[Recorded results](evidence/offsets-117/report.json) use two workers, one local model stub and two seconds of warm-up followed by twelve measured seconds per tenant. Each tenant offered 144 measured requests in every trial.
+
+| Pair | Worker layout | A / B within 2.5 seconds | A / B queue timeouts | A / B longest silence in ms |
+|---|---|---|---|---|
+| A leads by 12 ms | Shared | 60 / 35 | 84 / 109 | 433 / 1,978 |
+| A leads by 12 ms | Split | 46 / 46 | 98 / 98 | 441 / 427 |
+| B leads by 11 ms | Split | 48 / 48 | 96 / 96 | 538 / 546 |
+| B leads by 11 ms | Shared | 48 / 48 | 96 / 96 | 492 / 496 |
+
+The first pair exposes an uneven outcome at similar total throughput. The second shared trial was even. Four short local trials cannot establish a persistent scheduling bias. The [follow-up scheduler investigation](../verification/scheduler.md) isolates an expired queue entry that could spend a tenant's turn. It includes six matched comparisons on the shared pool.
+
+The audit pairs every HTTP 200, including warm-up, with a distinct provider attempt and a matching 32-unit charge. It checks aggregate physical sends against settled units. Only measured offers completing within 2,500 ms earn credit. End-to-end time includes driver lag. Completion gaps use scheduled time plus elapsed time. Silence includes the two window edges and excludes completions after the end of the window. Queue timeouts and other rejection reasons are counted separately.
+
+## Demonstrate adaptive admission
+
+Open the [local scorecard](evidence/admission/comparison.html). Start with the light-load row. An [earlier run](evidence/admission-idle-bug/summary.json) starved B even with a spare worker. Show the staggered-arrival regression in `tests/scheduler.rs`, then compare the two modes after the wake-up fix.
+
+Explain the two kinds of 429. A queue timeout costs the caller a wait. An early refusal lets it act sooner. Check the verified answer counts, their split by tenant and the longest interval without an answer before describing the benefit. The [experiment notes](../verification/admission.md) include fresh-run and offline replay commands.
+
+## Demonstrate two tenants with a 10× demand gap
+
+Open the [request timeline](evidence/skew/comparison.html) and expand the two spike runs. Both tenant identities can go a full twelve seconds without an answer in the shared control. Explain how one busy tenant can occupy both workers past the queue deadline. Then show the same offers with each tenant capped at one worker. The smaller tenant recovers, and the larger tenant completes fewer jobs. Discuss that choice using the [measured totals and the blocked-worker regression](../verification/skew.md).
+
+## Demonstrate elastic borrowing
+
+Open the [three-policy view](evidence/elastic/comparison.html). Compare the green smaller-tenant bars first, then the total answers. Explain why 110 recorded loans and 48 incremental timely answers measure different things. In the [scheduler regression](../tests/scheduler.rs), an unexpected return can expire while both workers are busy, and the next live peer request wins the first free slot. The [experiment notes](../verification/elastic.md) cover which workloads justify strict isolation.
+
+## Demonstrate weighted subscription tiers
+
+Open [the burst report](evidence/tiers/comparison.html) and expand the ten-tenant schedule for seed 829. Follow the traffic peaks for sustained Pro demand and the intermittent Enterprise tenant `t09`. Explain why shared mode can complete more total work but leave light tenants waiting. Show how the weighted scheduler protects a first slot and how an extra slot already on loan can delay a returning customer. Use the [test design and results](../verification/tiers.md) for the assumptions behind the figures.

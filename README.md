@@ -2,6 +2,44 @@
 
 A student project that enforces tenant budget and physical-call concurrency across gateway replicas. Its normal local path uses Axum, a separate network provider, and the same DynamoDB transactions used by the AWS deployment. The Nova Micro adapter and the CloudWatch invocation evidence reader are enabled by the separate `live-bedrock` build feature.
 
+## Fair access under overload
+
+A test with two shared workers gave equally funded tenants 60 and 35 timely answers. Expired requests could still consume weighted turns. Workers now verify that a request is live before spending the turn, and a cancelled waiter releases capacity. The [investigation and reproduction guide](verification/scheduler.md) includes the controlled regression, six paired trials and the remaining capacity limit.
+
+- [Interactive comparison](demo/evidence/scheduler/comparison.html) · open locally in a browser
+- [Per-trial metrics](demo/evidence/scheduler/summary.json) · recompute with `python3 demo/replay_scheduler.py demo/evidence/scheduler`
+- [Scheduler tests](tests/scheduler.rs) · run `cargo test --locked --test scheduler`
+
+## Adaptive admission
+
+With two shared workers and the same 150 ms queue deadline, four paired tests on an 8 GB Mac recorded **808 → 534 queue timeouts** across 1,152 offers per mode. Adaptive admission returned 256 early refusals. Timely answers increased from 344 to 362, split 181 / 181. The local provider was synthetic.
+
+The gateway estimates when a worker can start the next request. If all workers look too busy, it can refuse before enqueueing. Tenants below their weighted active share bypass that prediction. The gateway returns HTTP 429 with `admission_rejected` for an early refusal or `queue_timeout` for an expired wait. Set `ADAPTIVE_ADMISSION=0` at gateway startup to disable prediction.
+
+[Results and tradeoffs](verification/admission.md) · [Scorecard](demo/evidence/admission/comparison.html) · [Replay the evidence](demo/replay_admission.py)
+
+## 10× tenant traffic and variable latency
+
+With two workers, a 150 ms queue deadline and 40–720 ms simulated provider delays, the smaller tenant got **17/72 → 72/72** timely answers across four paired tests. Both tenants took turns sending 10× more traffic. The opt-in [isolation profile](fixtures/two-tenant-isolation.json) caps each tenant at one active job. Total timely answers fell from 279 to 220. The existing routing defaults remain unchanged.
+
+Run `make test-skew` with Docker running for a fresh local comparison, or `python3 demo/replay_skew.py demo/evidence/skew` to check the saved receipts. [Read the methodology and limits](verification/skew.md) or [open the per-request scorecard](demo/evidence/skew/comparison.html).
+
+## Elastic capacity borrowing
+
+The [opt-in elastic profile](fixtures/two-tenant-elastic.json) lends an idle worker when recent service times and peer arrivals leave room. A waiting tenant with no active job gets first claim on the next available worker. Running calls are never interrupted.
+
+On the same 10× workload with two shared workers, the three-way comparison recorded **285 shared, 221 strict and 269 elastic** timely answers. Elastic recovered 75% of the 64-answer gap and matched strict's 72/72 smaller-tenant completions. A surprise arrival can still time out. The policy supports two equal-weight tenants on one two-worker pool.
+
+[Explore the results](demo/evidence/elastic/comparison.html) · [Read the policy and limitations](verification/elastic.md) · Run `make test-elastic` with Docker or `python3 demo/replay_elastic.py demo/evidence/elastic` offline.
+
+## Weighted elastic scheduling for 5 and 10 tenants
+
+The [five-tenant](fixtures/weighted-5.json) and [ten-tenant](fixtures/weighted-10.json) profiles give Basic, Pro and Enterprise weights of 1, 2 and 3. Each tenant keeps a first worker available while additional capacity can move between queues.
+
+Under seeded bursts, the gateway completed **263 vs 193** timely answers with five tenants and **521 vs 380** with ten compared with strict tier caps. Both modes served every light Basic request. Shared queues completed more total work but missed 15 of 72 light requests. The [results and limitations](verification/tiers.md) include a per-tenant regression and the cost of protecting first slots.
+
+[Explore the burst timelines](demo/evidence/tiers/comparison.html) · Run `make test-tiers` with Docker or verify offline with `python3 demo/replay_tiers.py demo/evidence/tiers`.
+
 ## Run locally
 
 Install Docker with Compose. From this directory:

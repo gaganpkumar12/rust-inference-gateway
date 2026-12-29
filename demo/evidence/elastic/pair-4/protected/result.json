@@ -1,0 +1,166 @@
+{
+  "schedule": {
+    "seed": 117,
+    "launch_order": [
+      "b",
+      "a"
+    ],
+    "offset_ms": {
+      "b": 0,
+      "a": 55
+    }
+  },
+  "tenant_audit": {
+    "a": {
+      "offered": 12,
+      "qualified": 12,
+      "disqualified": {},
+      "longest_end_to_end_ms": 822,
+      "longest_between_successes_ms": 1539,
+      "longest_silence_in_window_ms": 1539
+    },
+    "b": {
+      "offered": 120,
+      "qualified": 30,
+      "disqualified": {
+        "queue_timeout": 90
+      },
+      "longest_end_to_end_ms": 830,
+      "longest_between_successes_ms": 691,
+      "longest_silence_in_window_ms": 691
+    }
+  },
+  "trial": "pair-4",
+  "cells": 1,
+  "workers_per_cell": 2,
+  "offered": 132,
+  "status_counts": {
+    "429": 90,
+    "200": 42
+  },
+  "rejections_by_reason": {
+    "queue_timeout": 90
+  },
+  "qualified": 42,
+  "verified_completions_per_s": 3.5,
+  "completion_p95_ms": 826,
+  "generator_p95_ms": {
+    "b": 3,
+    "a": 3
+  },
+  "generator_calibrated": true,
+  "receipts_including_warmup": 50,
+  "settled_units_including_warmup": 1600,
+  "per_tenant_qualified": {
+    "b": 30,
+    "a": 12
+  },
+  "mode": "protected",
+  "plan": {
+    "profile": "spikes",
+    "heavy": "b",
+    "quiet": "a",
+    "rates": {
+      "b": 10,
+      "a": 1
+    },
+    "schedule": {
+      "seed": 117,
+      "launch_order": [
+        "b",
+        "a"
+      ],
+      "offset_ms": {
+        "b": 0,
+        "a": 55
+      }
+    },
+    "prefixes": {
+      "a": [
+        "delay-60 ",
+        "delay-600 ",
+        "delay-720 ",
+        "delay-120 "
+      ],
+      "b": [
+        "delay-60 ",
+        "delay-600 ",
+        "delay-720 ",
+        "delay-120 "
+      ]
+    }
+  },
+  "routing": {
+    "operator_tenant": "operations",
+    "shared_workers": 2,
+    "reserved_workers": 0,
+    "shared_queue": 64,
+    "tenants": {
+      "a": {
+        "weight": 1,
+        "queue_limit": 48,
+        "max_active": 1,
+        "reserved": false,
+        "rate_per_second": 200,
+        "rate_burst": 200,
+        "lanes": [
+          {
+            "generation": 1,
+            "budget_units": 250000,
+            "slots": 2
+          },
+          {
+            "generation": 1,
+            "budget_units": 250000,
+            "slots": 2
+          },
+          {
+            "generation": 1,
+            "budget_units": 250000,
+            "slots": 2
+          },
+          {
+            "generation": 1,
+            "budget_units": 250000,
+            "slots": 2
+          }
+        ]
+      },
+      "b": {
+        "weight": 1,
+        "queue_limit": 48,
+        "max_active": 1,
+        "reserved": false,
+        "rate_per_second": 200,
+        "rate_burst": 200,
+        "lanes": [
+          {
+            "generation": 1,
+            "budget_units": 250000,
+            "slots": 2
+          },
+          {
+            "generation": 1,
+            "budget_units": 250000,
+            "slots": 2
+          },
+          {
+            "generation": 1,
+            "budget_units": 250000,
+            "slots": 2
+          },
+          {
+            "generation": 1,
+            "budget_units": 250000,
+            "slots": 2
+          }
+        ]
+      }
+    }
+  },
+  "queue_timeout_ms": 150,
+  "provider_timeout_ms": 1200,
+  "adaptive": true,
+  "binary_sha256": "7da31fb452453b838768bac0e62c57f931f64c1764926d809c95f737dfecb84f",
+  "driver_sha256": "22e08cd5368600e1fb3ac7202f1d9baca2f1dbabf37a6db73e7bcf3433f605f8"
+}

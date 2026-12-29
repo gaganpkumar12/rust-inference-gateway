@@ -1,0 +1,32 @@
+cargo test --offline --locked
+test deadline_is_enforced_even_when_caller_has_not_polled_its_timer ... ok
+test drain_is_woken_when_only_stale_work_remains ... ok
+test cancelled_waiter_releases_capacity_before_worker_finishes ... ok
+test active_limit_and_reserved_pool_survive_queue_cancellation ... ok
+test weighted_fifo_ignores_expired_and_cancelled_entries ... ok
+test expired_head_cannot_steal_the_next_live_turn ... ok
+test rollover_and_epoch_keep_old_commitments ... ok
+test worked_trace_and_independent_funds_slots ... ok
+test price_rounds_once_and_rejects_overflow_and_negative ... ok
+test seeded_operations_match_an_independent_history ... ok
+
+Additional consecutive scheduler suite passes = 30
+
+python3 tests/acceptance.py -v
+test_breach_records_real_overage_and_fences_the_model (__main__.GatewayTests) ... ok
+test_cancelled_reservation_and_client_disconnect (__main__.GatewayTests) ... ok
+test_killed_after_provider_result_before_settlement (__main__.GatewayTests) ... ok
+test_lane_epoch_rejects_stale_reserve_but_allows_old_settle (__main__.GatewayTests) ... ok
+test_lost_reserve_response_reloads_the_same_attempt (__main__.GatewayTests) ... ok
+test_replay_sees_canonical_result_when_settlement_crosses_its_reads (__main__.GatewayTests) ... ok
+test_reserve_concurrent_replicas_admit_only_two (__main__.GatewayTests) ... ok
+test_retry_can_bill_twice_but_canonical_response_is_single (__main__.GatewayTests) ... ok
+test_rotating_jwks_and_tenant_denials_do_not_dispatch (__main__.GatewayTests) ... ok
+test_timeout_after_charge_retains_and_later_settles_hold (__main__.GatewayTests) ... ok
+test_uncertain_dispatch_is_never_reissued (__main__.GatewayTests) ... ok
+test_zero_charge_and_independent_execution_evidence (__main__.GatewayTests) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 67.178s
+
+OK

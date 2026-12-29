@@ -1,3 +1,7 @@
+mod admission;
+mod elastic;
+mod weighted;
+
 use std::{
     collections::{HashMap, VecDeque},
     future::Future,
@@ -7,7 +11,42 @@ use std::{
 };
 use tokio::sync::{Notify, oneshot};
 
-type Job = Pin<Box<dyn Future<Output = ()> + Send>>;
+type Work = Pin<Box<dyn Future<Output = ()> + Send>>;
+
+struct Job {
+    id: u64,
+    enqueued: Instant,
+    max_wait: Duration,
+    started: oneshot::Sender<Result<(), QueueError>>,
+    work: Work,
+}
+
+// Own the queue entry only until the worker acknowledges the start. A client
+// disconnect after that point must not interrupt billing or provider work.
+struct Pending<'a> {
+    inner: &'a Inner,
+    tenant: usize,
+    id: u64,
+    armed: bool,
+}
+
+impl Drop for Pending<'_> {
+    fn drop(&mut self) {
+        if !self.armed {
+            return;
+        }
+        let removed = {
+            let mut queues = self.inner.queues.lock().expect("scheduler mutex");
+            let removed = queues.cancel(self.tenant, self.id);
+            if removed.is_some() && queues.all_jobs == 0 {
+                self.inner.drained.notify_waiters();
+            }
+            removed
+        };
+        // Captured futures may execute arbitrary destructors.
+        drop(removed);
+    }
+}
 
 #[derive(Clone)]
 pub struct Scheduler {
@@ -21,6 +60,12 @@ struct Inner {
     drained: Notify,
 }
 
+enum Policy {
+    Shared,
+    Predictive,
+    Weighted,
+}
+
 struct Queues {
     tenants: Vec<TenantQueue>,
     indexes: HashMap<String, usize>,
@@ -29,6 +74,10 @@ struct Queues {
     shared_waiting: usize,
     max_waiting: usize,
     all_jobs: usize,
+    next_id: u64,
+    admission: Option<[admission::Pool; 2]>,
+    elastic: Option<elastic::Elastic>,
+    weighted_workers: Option<usize>,
 }
 
 struct TenantQueue {
@@ -61,6 +110,7 @@ pub enum QueueError {
     TenantFull,
     TenantRate,
     GlobalFull,
+    PredictedTimeout,
     Expired,
     Closed,
 }
@@ -72,7 +122,81 @@ impl Scheduler {
         reserved_workers: usize,
         max_waiting: usize,
     ) -> Self {
+        Self::with_admission(
+            capacity,
+            shared_workers,
+            reserved_workers,
+            max_waiting,
+            true,
+        )
+    }
+
+    pub fn with_admission(
+        capacity: Vec<TenantCapacity>,
+        shared_workers: usize,
+        reserved_workers: usize,
+        max_waiting: usize,
+        adaptive: bool,
+    ) -> Self {
+        Self::build(
+            capacity,
+            shared_workers,
+            reserved_workers,
+            max_waiting,
+            adaptive,
+            Policy::Shared,
+        )
+    }
+
+    pub fn elastic(
+        capacity: Vec<TenantCapacity>,
+        max_waiting: usize,
+        adaptive: bool,
+    ) -> anyhow::Result<Self> {
+        anyhow::ensure!(
+            capacity.len() == 2
+                && capacity[0].tenant != capacity[1].tenant
+                && capacity.iter().all(|t| !t.reserved
+                    && t.weight == 1
+                    && t.max_active == 2
+                    && t.queue_limit > 0
+                    && t.queue_limit < max_waiting),
+            "elastic borrowing needs two equal single-weight tenants, two active slots each and queue headroom"
+        );
+        Ok(Self::build(
+            capacity,
+            2,
+            0,
+            max_waiting,
+            adaptive,
+            Policy::Predictive,
+        ))
+    }
+
+    fn build(
+        capacity: Vec<TenantCapacity>,
+        shared_workers: usize,
+        reserved_workers: usize,
+        max_waiting: usize,
+        adaptive: bool,
+        policy: Policy,
+    ) -> Self {
+        let admission = adaptive.then(|| {
+            let pool = |reserved, workers| {
+                let weight = capacity
+                    .iter()
+                    .filter(|t| t.reserved == reserved)
+                    .map(|t| u64::from(t.weight))
+                    .sum();
+                admission::Pool::new(workers, weight)
+            };
+            [pool(false, shared_workers), pool(true, reserved_workers)]
+        });
         let mut queues = Queues {
+            elastic: matches!(policy, Policy::Predictive)
+                .then(|| elastic::Elastic::new(Instant::now())),
+            weighted_workers: matches!(policy, Policy::Weighted).then_some(shared_workers),
+            admission,
             tenants: vec![],
             indexes: HashMap::new(),
             shared_ready: VecDeque::new(),
@@ -80,6 +204,7 @@ impl Scheduler {
             shared_waiting: 0,
             max_waiting,
             all_jobs: 0,
+            next_id: 0,
         };
         for config in capacity {
             let index = queues.tenants.len();
@@ -107,8 +232,8 @@ impl Scheduler {
             drained: Notify::new(),
         });
         for (count, reserved) in [(shared_workers, false), (reserved_workers, true)] {
-            for _ in 0..count {
-                tokio::spawn(Arc::clone(&inner).worker(reserved));
+            for worker in 0..count {
+                tokio::spawn(Arc::clone(&inner).worker(reserved, worker));
             }
         }
         Self { inner }
@@ -120,14 +245,12 @@ impl Scheduler {
         max_wait: Duration,
         work: impl Future<Output = T> + Send + 'static,
     ) -> Result<T, QueueError> {
-        let (started, queued) = oneshot::channel();
+        let (started, mut queued) = oneshot::channel();
         let (complete, result) = oneshot::channel();
-        let job = Box::pin(async move {
-            if started.send(()).is_ok() {
-                let _ = complete.send(work.await);
-            }
+        let work = Box::pin(async move {
+            let _ = complete.send(work.await);
         });
-        let reserved = {
+        let (reserved, mut pending) = {
             let mut queues = self.inner.queues.lock().expect("scheduler mutex");
             let index = *queues.indexes.get(tenant).ok_or(QueueError::Closed)?;
             let tenant = &mut queues.tenants[index];
@@ -138,23 +261,61 @@ impl Scheduler {
             if tenant.waiting.len() >= tenant.queue_limit {
                 return Err(QueueError::TenantFull);
             }
-            if !reserved {
-                if queues.shared_waiting >= queues.max_waiting {
-                    return Err(QueueError::GlobalFull);
+            if !reserved && queues.shared_waiting >= queues.max_waiting {
+                return Err(QueueError::GlobalFull);
+            }
+            if let Some(pools) = &queues.admission {
+                let tenant = &queues.tenants[index];
+                if pools[usize::from(reserved)].predicted_miss(
+                    Instant::now(),
+                    max_wait,
+                    tenant.active,
+                    tenant.weight,
+                ) {
+                    tracing::debug!(index, reserved, "admission predicted queue timeout");
+                    return Err(QueueError::PredictedTimeout);
                 }
+            }
+            if !reserved {
                 queues.shared_waiting += 1;
             }
-            queues.tenants[index].waiting.push_back(job);
+            if let Some(policy) = &mut queues.elastic {
+                policy.arrive(index, Instant::now(), max_wait);
+            }
+            let id = queues.next_id;
+            queues.next_id = id.wrapping_add(1);
+            queues.tenants[index].waiting.push_back(Job {
+                id,
+                enqueued: Instant::now(),
+                max_wait,
+                started,
+                work,
+            });
             queues.all_jobs += 1;
             queues.ready(index, false);
-            reserved
+            tracing::debug!(id, index, "queued");
+            (
+                reserved,
+                Pending {
+                    inner: &self.inner,
+                    tenant: index,
+                    id,
+                    armed: true,
+                },
+            )
         };
         self.inner.signal(reserved).notify_one();
-        match tokio::time::timeout(max_wait, queued).await {
-            Ok(Ok(())) => result.await.map_err(|_| QueueError::Closed),
-            Ok(Err(_)) => Err(QueueError::Closed),
-            Err(_) => Err(QueueError::Expired),
-        }
+        let admission = match tokio::time::timeout(max_wait, &mut queued).await {
+            Ok(reply) => reply.map_err(|_| QueueError::Closed)?,
+            Err(_) => {
+                // Close first, then honor a start that raced with the timer.
+                queued.close();
+                queued.try_recv().map_err(|_| QueueError::Expired)?
+            }
+        };
+        pending.armed = false;
+        admission?;
+        result.await.map_err(|_| QueueError::Closed)
     }
 
     pub async fn drain(&self) {
@@ -214,25 +375,91 @@ impl Queues {
         }
     }
 
-    fn pop(&mut self, reserved: bool) -> Option<(usize, Job)> {
-        let index = self.ring(reserved).pop_front()?;
+    fn cancel(&mut self, index: usize, id: u64) -> Option<Job> {
         let tenant = &mut self.tenants[index];
-        tenant.ready = false;
-        tenant.active += 1;
-        let job = tenant
-            .waiting
-            .pop_front()
-            .expect("ready tenant has queued work");
-        tenant.turns_left -= 1;
-        let front = tenant.turns_left > 0;
-        if !front || tenant.waiting.is_empty() || tenant.active >= tenant.max_active {
-            tenant.turns_left = tenant.weight;
-        }
+        let pos = tenant.waiting.iter().position(|job| job.id == id)?;
+        let job = tenant.waiting.remove(pos)?;
+        let reserved = tenant.reserved;
         if !reserved {
             self.shared_waiting -= 1;
         }
-        self.ready(index, front);
-        Some((index, job))
+        self.all_jobs -= 1;
+        if tenant.waiting.is_empty() {
+            tenant.turns_left = tenant.weight;
+            if tenant.ready {
+                tenant.ready = false;
+                self.ring(reserved).retain(|&entry| entry != index);
+            }
+        }
+        tracing::debug!(id, index, "removed before start");
+        Some(job)
+    }
+
+    fn pop(&mut self, reserved: bool, discarded: &mut Vec<Work>) -> Option<(usize, Work)> {
+        while let Some(&index) = self.ring(reserved).front() {
+            if let Some(workers) = self.weighted_workers {
+                let pos = self.weighted_position(workers)?;
+                // Keep FIFO tie order among all other ready tenants.
+                if pos != 0 {
+                    let winner = self.shared_ready.remove(pos).expect("ready position");
+                    self.shared_ready.push_front(winner);
+                }
+            } else if let Some(policy) = &self.elastic
+                && self.tenants[index].active != 0
+            {
+                let peer = 1 - index;
+                if self.tenants[peer].ready {
+                    // Both ready, but only the peer is below its one-slot share.
+                    self.shared_ready.swap(0, 1);
+                } else if !policy.can_lend(peer, Instant::now()) {
+                    // Stay ready. The owner's completion or next enqueue wakes us.
+                    return None;
+                }
+            }
+            let index = self.ring(reserved).pop_front().expect("ready tenant");
+            let tenant = &mut self.tenants[index];
+            tenant.ready = false;
+            // A turn buys a live start. Skip expired heads without rotating
+            // this tenant behind its peers or occupying a worker slot.
+            while let Some(job) = tenant.waiting.pop_front() {
+                if !reserved {
+                    self.shared_waiting -= 1;
+                }
+                let waited = job.enqueued.elapsed();
+                let expired = waited >= job.max_wait;
+                let admission = if expired {
+                    Err(QueueError::Expired)
+                } else {
+                    Ok(())
+                };
+                if job.started.send(admission).is_err() || expired {
+                    tracing::debug!(id = job.id, index, expired, "skipped before start");
+                    self.all_jobs -= 1;
+                    discarded.push(job.work);
+                    continue;
+                }
+                tracing::debug!(
+                    id = job.id,
+                    index,
+                    wait_us = waited.as_micros() as u64,
+                    "started"
+                );
+                if self.elastic.is_some() && tenant.active == 1 {
+                    tracing::debug!(target: "capacity", id=job.id, index, "borrowed worker");
+                }
+                tracing::debug!(target: "tiers", id=job.id, index, active=tenant.active, "start");
+                tenant.active += 1;
+                tenant.turns_left -= 1;
+                let front = self.weighted_workers.is_none() && tenant.turns_left > 0;
+                if !front || tenant.waiting.is_empty() || tenant.active >= tenant.max_active {
+                    tenant.turns_left = tenant.weight;
+                }
+                self.ready(index, front);
+                return Some((index, job.work));
+            }
+            tenant.turns_left = tenant.weight;
+        }
+        None
     }
 }
 
@@ -245,28 +472,59 @@ impl Inner {
         }
     }
 
-    async fn worker(self: Arc<Self>, reserved: bool) {
+    async fn worker(self: Arc<Self>, reserved: bool, worker: usize) {
         loop {
-            let wake = self.signal(reserved).notified();
-            tokio::pin!(wake);
-            wake.as_mut().enable();
-            let next = self.queues.lock().expect("scheduler mutex").pop(reserved);
-            if let Some((tenant, job)) = next {
-                self.signal(reserved).notify_one();
-                job.await;
-                {
+            // Register before checking the queue, but unregister before running
+            // work. Otherwise a busy worker can absorb an idle peer's wakeup.
+            let (tenant, job) = {
+                let wake = self.signal(reserved).notified();
+                tokio::pin!(wake);
+                wake.as_mut().enable();
+                let mut discarded = Vec::new();
+                let next = {
                     let mut queues = self.queues.lock().expect("scheduler mutex");
-                    queues.tenants[tenant].active -= 1;
-                    queues.all_jobs -= 1;
-                    queues.ready(tenant, false);
-                    if queues.all_jobs == 0 {
+                    let next = queues.pop(reserved, &mut discarded);
+                    if next.is_some()
+                        && let Some(policy) = &mut queues.elastic
+                    {
+                        policy.start(worker, Instant::now());
+                    }
+                    if next.is_some()
+                        && let Some(pools) = &mut queues.admission
+                    {
+                        pools[usize::from(reserved)].start(worker, Instant::now());
+                    }
+                    if !discarded.is_empty() && queues.all_jobs == 0 {
                         self.drained.notify_waiters();
                     }
+                    next
+                };
+                drop(discarded);
+                let Some(job) = next else {
+                    wake.await;
+                    continue;
+                };
+                job
+            };
+            self.signal(reserved).notify_one();
+            job.await;
+            {
+                let mut queues = self.queues.lock().expect("scheduler mutex");
+                if let Some(policy) = &mut queues.elastic {
+                    policy.finish(worker, Instant::now());
                 }
-                self.signal(reserved).notify_one();
-            } else {
-                wake.await;
+                if let Some(pools) = &mut queues.admission {
+                    pools[usize::from(reserved)].finish(worker, Instant::now());
+                }
+                queues.tenants[tenant].active -= 1;
+                tracing::debug!(target: "tiers", index=tenant, active=queues.tenants[tenant].active, "finish");
+                queues.all_jobs -= 1;
+                queues.ready(tenant, false);
+                if queues.all_jobs == 0 {
+                    self.drained.notify_waiters();
+                }
             }
+            self.signal(reserved).notify_one();
         }
     }
 }

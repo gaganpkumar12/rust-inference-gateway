@@ -312,6 +312,10 @@ async fn submit(
             StatusCode::TOO_MANY_REQUESTS,
             "global_saturated",
         )),
+        Err(QueueError::PredictedTimeout) => Err(Problem::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            "admission_rejected",
+        )),
         Err(QueueError::Expired) => {
             Err(Problem::new(StatusCode::TOO_MANY_REQUESTS, "queue_timeout"))
         }

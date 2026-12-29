@@ -153,6 +153,13 @@ async fn receipt(stub: &Stub, id: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+// Only scripted sandbox calls can set an artificial delay. The load driver
+// cycles prefixes by offered ordinal so rejected offers cannot shift the trace.
+fn scripted_latency(mode: &str) -> Option<Duration> {
+    let ms = mode.strip_prefix("delay-")?.parse::<u64>().ok()?;
+    (1..=8000).contains(&ms).then(|| Duration::from_millis(ms))
+}
+
 async fn execute(stub: Arc<Stub>, call: Invocation) -> anyhow::Result<Evidence> {
     let mode = if stub.scripted {
         call.input
@@ -163,13 +170,27 @@ async fn execute(stub: Arc<Stub>, call: Invocation) -> anyhow::Result<Evidence> 
     } else {
         ""
     };
+    let scripted = scripted_latency(mode);
     let delay = match mode {
         "late" | "billed-timeout" | "ended-only" | "cost-only" => Duration::from_millis(2500),
         "noisy" if call.tenant == stub.tenant_a => Duration::from_millis(500),
         "throttle" if call.tenant == stub.tenant_a => Duration::from_millis(50),
-        _ => stub.delay,
+        _ => scripted.unwrap_or(stub.delay),
     };
+    let start = std::time::Instant::now();
     tokio::time::sleep(delay).await;
+    if scripted.is_some() {
+        let timing = serde_json::json!({
+            "tenant": call.tenant,
+            "requested_ms": delay.as_millis(),
+            "elapsed_us": start.elapsed().as_micros(),
+        });
+        tokio::fs::write(
+            stub.journal.join(format!("{}.latency", call.attempt_id)),
+            serde_json::to_vec(&timing)?,
+        )
+        .await?;
+    }
     if mode == "unresolved" {
         anyhow::bail!("no terminal evidence");
     }
@@ -235,5 +256,30 @@ async fn evidence(
             StatusCode::NOT_FOUND.into_response()
         }
         Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn delay_is_bounded_and_other_fault_modes_are_unchanged() {
+        assert_eq!(
+            scripted_latency("delay-40"),
+            Some(Duration::from_millis(40))
+        );
+        assert_eq!(scripted_latency("delay-8000"), Some(Duration::from_secs(8)));
+        for mode in [
+            "",
+            "late",
+            "noisy",
+            "delay-0",
+            "delay-8001",
+            "delay--10",
+            "delay-x",
+        ] {
+            assert_eq!(scripted_latency(mode), None);
+        }
     }
 }

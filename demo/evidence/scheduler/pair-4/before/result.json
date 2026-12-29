@@ -1,0 +1,65 @@
+{
+  "schedule": {
+    "seed": 117,
+    "launch_order": [
+      "b",
+      "a"
+    ],
+    "offset_ms": {
+      "b": 0,
+      "a": 11
+    }
+  },
+  "tenant_audit": {
+    "a": {
+      "offered": 144,
+      "qualified": 13,
+      "disqualified": {
+        "queue_timeout": 131
+      },
+      "longest_end_to_end_ms": 815,
+      "longest_between_successes_ms": 5697,
+      "longest_silence_in_window_ms": 5358
+    },
+    "b": {
+      "offered": 144,
+      "qualified": 62,
+      "disqualified": {
+        "queue_timeout": 82
+      },
+      "longest_end_to_end_ms": 1023,
+      "longest_between_successes_ms": 724,
+      "longest_silence_in_window_ms": 754
+    }
+  },
+  "trial": "pair-4",
+  "cells": 1,
+  "workers_per_cell": 2,
+  "offered": 288,
+  "status_counts": {
+    "429": 213,
+    "200": 75
+  },
+  "rejections_by_reason": {
+    "queue_timeout": 213
+  },
+  "qualified": 75,
+  "verified_completions_per_s": 6.25,
+  "completion_p95_ms": 815,
+  "generator_p95_ms": {
+    "b": 8,
+    "a": 10
+  },
+  "generator_calibrated": true,
+  "receipts_including_warmup": 85,
+  "settled_units_including_warmup": 2720,
+  "per_tenant_qualified": {
+    "b": 62,
+    "a": 13
+  },
+  "variant": "before",
+  "binary_sha256": "7801272273cf9b7ca64b7146f0d952d4d1227c1f463df0e1149226f01d4a6e68",
+  "driver_sha256": "22e08cd5368600e1fb3ac7202f1d9baca2f1dbabf37a6db73e7bcf3433f605f8",
+  "stub_delay_ms": 180,
+  "queue_timeout_ms": 150
+}

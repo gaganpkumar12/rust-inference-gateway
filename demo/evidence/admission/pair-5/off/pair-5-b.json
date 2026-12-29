@@ -1,0 +1,21 @@
+{
+  "run_id": "pair-5",
+  "worker_id": "b",
+  "provider": "stub",
+  "start_unix_ms": 1798522903164,
+  "warmup_seconds": 2,
+  "steady_seconds": 12,
+  "seed": 117,
+  "offered_per_second": 2,
+  "deadline_ms": 2500,
+  "max_in_flight": 128,
+  "prompt_bytes": 32,
+  "max_tokens": 16,
+  "targets": [
+    {
+      "base_url": "http://127.0.0.1:54205",
+      "token_env": "DEMO_JWT",
+      "weight": 1
+    }
+  ]
+}

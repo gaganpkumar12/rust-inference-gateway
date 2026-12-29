@@ -42,6 +42,8 @@ fn default_burst() -> u64 {
 #[serde(deny_unknown_fields)]
 pub struct Routing {
     pub tenants: BTreeMap<String, TenantRoute>,
+    #[serde(default)]
+    pub elastic_borrowing: bool,
     pub shared_workers: usize,
     pub reserved_workers: usize,
     pub shared_queue: usize,

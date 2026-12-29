@@ -31,6 +31,8 @@ struct Manifest {
     warmup_seconds: u64,
     steady_seconds: u64,
     offered_per_second: u64,
+    #[serde(default)]
+    offer_offsets_ms: Option<Vec<u64>>,
     deadline_ms: u64,
     max_in_flight: usize,
     prompt_bytes: usize,
@@ -104,9 +106,21 @@ async fn main() -> anyhow::Result<()> {
         manifest.provider == "stub",
         "this capacity driver is for a stub deployment"
     );
-    let total = (manifest.warmup_seconds + manifest.steady_seconds)
-        .checked_mul(manifest.offered_per_second)
-        .context("too many scheduled requests")?;
+    let seconds = manifest.warmup_seconds + manifest.steady_seconds;
+    let total = if let Some(offsets) = &manifest.offer_offsets_ms {
+        ensure!(
+            !offsets.is_empty()
+                && offsets.windows(2).all(|pair| pair[0] < pair[1])
+                && offsets.last().is_some_and(|&last| last < seconds * 1000)
+                && offsets.len() as u64 == seconds * manifest.offered_per_second.min(100_000),
+            "invalid explicit offer schedule"
+        );
+        offsets.len() as u64
+    } else {
+        seconds
+            .checked_mul(manifest.offered_per_second)
+            .context("too many scheduled requests")?
+    };
     ensure!(
         manifest.offered_per_second <= 100_000,
         "split workload among calibrated generators"
@@ -182,10 +196,14 @@ async fn main() -> anyhow::Result<()> {
     });
 
     for ordinal in 0..total {
-        let offset = Duration::from_nanos(
-            (u128::from(ordinal) * 1_000_000_000 / u128::from(manifest.offered_per_second))
-                .try_into()?,
-        );
+        let offset = if let Some(offsets) = &manifest.offer_offsets_ms {
+            Duration::from_millis(offsets[ordinal as usize])
+        } else {
+            Duration::from_nanos(
+                (u128::from(ordinal) * 1_000_000_000 / u128::from(manifest.offered_per_second))
+                    .try_into()?,
+            )
+        };
         let scheduled = start + offset;
         tokio::time::sleep_until(scheduled).await;
         let steady = offset.as_secs() >= manifest.warmup_seconds;
