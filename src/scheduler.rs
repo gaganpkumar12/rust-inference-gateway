@@ -1,6 +1,7 @@
 mod admission;
 mod elastic;
 mod monitor;
+mod settlement;
 mod weighted;
 
 use std::{
@@ -75,6 +76,7 @@ struct Queues {
     shared_waiting: usize,
     max_waiting: usize,
     all_jobs: usize,
+    settling: usize,
     next_id: u64,
     admission: Option<[admission::Pool; 2]>,
     elastic: Option<elastic::Elastic>,
@@ -209,6 +211,7 @@ impl Scheduler {
             shared_waiting: 0,
             max_waiting,
             all_jobs: 0,
+            settling: 0,
             next_id: 0,
         };
         for config in capacity {

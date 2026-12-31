@@ -44,10 +44,10 @@ impl Scheduler {
 }
 
 impl Queues {
-    // Remember two worker rotations, measured in real starts. No credits
+    // Remember three worker rotations, measured in real starts. No credits
     // accumulate while a tenant is idle. Expired jobs never reach this path.
     pub(super) fn record_start(&mut self, index: usize, workers: usize) {
-        if self.recent.len() == workers.saturating_mul(2) {
+        if self.recent.len() == workers.saturating_mul(3) {
             let oldest = self.recent.pop_front().expect("nonempty history");
             self.tenants[oldest].recent_starts -= 1;
         }
@@ -64,9 +64,10 @@ impl Queues {
             .map(|t| t.active.saturating_sub(1))
             .sum();
         let extra = used < workers - self.tenants.len();
-        // Preserve active/weight below entitlement. Only compare recent
-        // service when both contenders would be taking an extra slot.
-        // Break ties by active/weight, then the existing FIFO ready order.
+        // Below entitlement, preserve active/weight. For two borrowers,
+        // compare starts per (2 * weight + 1): one unit for burst access
+        // plus two units per tier weight. Cross-products avoid rounding. Equal scores
+        // fall back to occupancy, then the original FIFO order.
         self.shared_ready
             .iter()
             .enumerate()
@@ -74,11 +75,12 @@ impl Queues {
             .min_by(|&(_, &a), &(_, &b)| {
                 let x = &self.tenants[a];
                 let y = &self.tenants[b];
-                if x.active >= usize::from(x.weight)
-                    && y.active >= usize::from(y.weight)
-                    && x.recent_starts != y.recent_starts
-                {
-                    return x.recent_starts.cmp(&y.recent_starts);
+                if x.active >= usize::from(x.weight) && y.active >= usize::from(y.weight) {
+                    let recent = (x.recent_starts as u128 * (1 + 2 * u128::from(y.weight)))
+                        .cmp(&(y.recent_starts as u128 * (1 + 2 * u128::from(x.weight))));
+                    if !recent.is_eq() {
+                        return recent;
+                    }
                 }
                 (x.active as u128 * u128::from(y.weight))
                     .cmp(&(y.active as u128 * u128::from(x.weight)))

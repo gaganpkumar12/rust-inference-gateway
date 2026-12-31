@@ -20,11 +20,13 @@ These are overlapping breakdowns. All eight additional misses were queue expirie
 
 **The remaining gap was a separate observation.** The [first previously updated run](../demo/evidence/gaps/after1/report.json) recorded a 1,026 ms gap in burst one, seed 317. t02 had no active worker and its queue had already been empty for 630 ms at detection. The three earlier calls scheduled at 3,817, 4,128 and 4,239 ms spent 293, 163 and 218 ms settling. Offers at 4,369, 4,385 and 4,599 ms timed out in the queue. The next offer, at 5,395 ms, waited only 0.379 ms. The monitor counts a new offer within a second of the previous one as continued demand, even if the previous offer expired. Most of the eight lost completions occurred on the other seed. The count can recur whenever rejected offers and idle time combine this way.
 
+See the [follow-up on t08 and t09](balance.md) for the current borrowing policy.
+
 ## What changed
 
 The previous selector used only the instantaneous active count divided by weight, with FIFO for ties. When a busy tenant finished a borrowed job, it could immediately regain that loan ahead of a bursty peer with the same occupancy and weight. The [deterministic regression](../tests/scheduler.rs) queued the repeat borrower first and reproduced that outcome before the change.
 
-The [current selector](../src/scheduler/weighted.rs) applies three rules.
+The selector measured in this experiment applied three rules.
 
 1. Protect the first slot of every tenant. With 16 workers and ten tenants, at most six concurrent jobs can be second or subsequent calls.
 2. Serve below-share demand before lending. Compare active counts relative to subscription weights. Under full contention the weights remain 1, 2 and 3.
