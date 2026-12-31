@@ -44,6 +44,17 @@ impl Scheduler {
 }
 
 impl Queues {
+    // Remember two worker rotations, measured in real starts. No credits
+    // accumulate while a tenant is idle. Expired jobs never reach this path.
+    pub(super) fn record_start(&mut self, index: usize, workers: usize) {
+        if self.recent.len() == workers.saturating_mul(2) {
+            let oldest = self.recent.pop_front().expect("nonempty history");
+            self.tenants[oldest].recent_starts -= 1;
+        }
+        self.recent.push_back(index);
+        self.tenants[index].recent_starts += 1;
+    }
+
     pub(super) fn weighted_position(&self, workers: usize) -> Option<usize> {
         // Never lend a tenant's first slot. At most W-N running jobs may
         // be second or subsequent jobs, even if some tenants are idle.
@@ -53,8 +64,9 @@ impl Queues {
             .map(|t| t.active.saturating_sub(1))
             .sum();
         let extra = used < workers - self.tenants.len();
-        // Minimize active / weight without rounding. A zero-active tenant
-        // always wins. A below-share tenant always beats a borrower.
+        // Preserve active/weight below entitlement. Only compare recent
+        // service when both contenders would be taking an extra slot.
+        // Break ties by active/weight, then the existing FIFO ready order.
         self.shared_ready
             .iter()
             .enumerate()
@@ -62,6 +74,12 @@ impl Queues {
             .min_by(|&(_, &a), &(_, &b)| {
                 let x = &self.tenants[a];
                 let y = &self.tenants[b];
+                if x.active >= usize::from(x.weight)
+                    && y.active >= usize::from(y.weight)
+                    && x.recent_starts != y.recent_starts
+                {
+                    return x.recent_starts.cmp(&y.recent_starts);
+                }
                 (x.active as u128 * u128::from(y.weight))
                     .cmp(&(y.active as u128 * u128::from(x.weight)))
             })
