@@ -92,7 +92,10 @@ impl Dynamo {
             .table_name(&self.table)
             .key("pk", Av::S(pk.to_owned()))
             .consistent_read(true)
-            .return_consumed_capacity(ReturnConsumedCapacity::Total)
+            // The capacity breakdown is consumed only by trace logging.
+            .set_return_consumed_capacity(
+                tracing::enabled!(tracing::Level::TRACE).then_some(ReturnConsumedCapacity::Total),
+            )
             .send()
             .instrument(tracing::info_span!("dynamodb_get"))
             .await?;
@@ -190,7 +193,9 @@ impl Dynamo {
             .transact_write_items()
             .client_request_token(token)
             .set_transact_items(Some(writes))
-            .return_consumed_capacity(ReturnConsumedCapacity::Indexes)
+            .set_return_consumed_capacity(
+                tracing::enabled!(tracing::Level::TRACE).then_some(ReturnConsumedCapacity::Indexes),
+            )
             .send()
             .instrument(tracing::info_span!("dynamodb_transaction"))
             .await
@@ -245,7 +250,9 @@ impl Dynamo {
             .expression_attribute_values(":upper", Av::S(format!("{:020}#", now.saturating_add(1))))
             .projection_expression("pk")
             .limit(limit)
-            .return_consumed_capacity(ReturnConsumedCapacity::Indexes)
+            .set_return_consumed_capacity(
+                tracing::enabled!(tracing::Level::TRACE).then_some(ReturnConsumedCapacity::Indexes),
+            )
             .send()
             .await?;
         if let Some(capacity) = result.consumed_capacity() {

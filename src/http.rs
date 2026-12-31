@@ -281,12 +281,10 @@ async fn submit(
     let metrics = app.metrics.clone();
     let weight = app.routing.tenants[&tenant].weight;
     let response = match scheduler
-        .run(
-            &tenant,
-            max_wait,
+        .run_inference(&tenant, max_wait, move |finished| {
             async move {
                 let wait = queued.elapsed();
-                let result = execute(&app, identity, id, input, retry_of).await;
+                let result = execute(&app, identity, id, input, retry_of, finished).await;
                 tracing::debug!(
                     queue_ms = wait.as_secs_f64() * 1000.0,
                     elapsed_ms = queued.elapsed().as_secs_f64() * 1000.0,
@@ -299,8 +297,8 @@ async fn submit(
                 );
                 result
             }
-            .instrument(span),
-        )
+            .instrument(span)
+        })
         .await
     {
         Ok(response) => response,
@@ -346,6 +344,7 @@ async fn execute(
     id: String,
     input: Prompt,
     retry_of: Option<String>,
+    finished: tokio::sync::oneshot::Sender<()>,
 ) -> Result<Response, Problem> {
     let tenant = &identity.tenant;
     let card = &app.store.card;
@@ -487,6 +486,14 @@ async fn execute(
         tracing::debug!(attempt_id = %attempt.id, provider_ms = started.elapsed().as_secs_f64() * 1000.0, observed, "provider outcome");
         match observation {
             Ok(Ok(evidence)) => {
+                // End the local execution slot only on correlated, terminal
+                // evidence. Durable holds and the client still await settlement.
+                if evidence.ended
+                    && evidence.correlation == attempt.id
+                    && !evidence.contract_violation
+                {
+                    let _ = finished.send(());
+                }
                 let settle_start = Instant::now();
                 let settlement = app
                     .store

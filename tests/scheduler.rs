@@ -624,3 +624,55 @@ async fn a_fresh_burst_gets_a_loan_before_a_repeat_borrower() {
     }
     tokio::time::timeout(LONG, s.drain()).await.unwrap();
 }
+
+#[tokio::test]
+async fn tier_share_does_not_count_as_equal_borrowing_pressure() {
+    let mut pro = tenant("pro");
+    pro.weight = 2;
+    let mut idle = tenant("idle");
+    idle.weight = 2;
+    let s = Scheduler::weighted_elastic(vec![tenant("basic"), pro, idle], 5, 30, true).unwrap();
+
+    // Two extra slots. Pro is using its second slot and Basic holds the
+    // last loan. On release both will be exactly at their tier shares.
+    for name in ["pro", "pro", "basic"] {
+        s.run(name, LONG, async {}).await.unwrap();
+    }
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let block = Arc::new(Semaphore::new(0));
+    let job = |label| {
+        let tx = tx.clone();
+        let gate = block.clone();
+        async move {
+            tx.send(label).unwrap();
+            gate.acquire().await.unwrap().forget();
+        }
+    };
+    let mut jobs = Vec::new();
+    for (name, label) in [
+        ("basic", "b1"),
+        ("pro", "p1"),
+        ("pro", "p2"),
+        ("basic", "b2"),
+    ] {
+        jobs.push(enqueue(s.run(name, LONG, job(label))).await);
+        assert_eq!(
+            tokio::time::timeout(LONG, rx.recv()).await.unwrap(),
+            Some(label)
+        );
+    }
+    jobs.push(enqueue(s.run("basic", LONG, job("repeat"))).await);
+    jobs.push(enqueue(s.run("pro", LONG, job("new"))).await);
+    // Basic has three recent starts, Pro four. Raw counts favor Basic
+    // even though Pro received less service relative to its tier.
+    block.add_permits(1);
+    assert_eq!(
+        tokio::time::timeout(LONG, rx.recv()).await.unwrap(),
+        Some("new")
+    );
+    block.add_permits(jobs.len());
+    for task in jobs {
+        task.await.unwrap();
+    }
+    tokio::time::timeout(LONG, s.drain()).await.unwrap();
+}
