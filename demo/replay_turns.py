@@ -11,12 +11,13 @@ from replay_gaps import ROOT, audit, paired, read_lines
 from tiers import SECONDS, route
 
 
-def verify_choices(events, cfg):
+def verify_choices(events, cfg, *, tier_factor=0):
     """Independent replay of the comparison at each start, before changing occupancy."""
     workers = cfg["shared_workers"]
     weights = [tenant["weight"] for _, tenant in sorted(cfg["tenants"].items())]
     active = [0] * len(weights)
-    recent = deque(maxlen=2 * workers)
+    recent = deque(maxlen=(3 if tier_factor else 2) * workers)
+    reversals = Counter()
     changed = Counter()
     contested = 0
     for event in events[1:]:
@@ -34,7 +35,8 @@ def verify_choices(events, cfg):
 
         def rank(j):
             ratio = Fraction(active[j], weights[j])
-            return (0, 0, ratio) if ratio < 1 else (1, recent.count(j), ratio)
+            service = Fraction(recent.count(j), 1 + tier_factor * weights[j])
+            return (0, 0, ratio) if ratio < 1 else (1, service, ratio)
 
         # An idle tenant is always eligible. If the winner already has a
         # worker, a loan was available and all ready peers could compete.
@@ -42,11 +44,22 @@ def verify_choices(events, cfg):
             contested += 1
         for j in peers:
             require(rank(i) <= rank(j), "lower-priority tenant started")
+            # Compare the same history under both orderings. This counts
+            # rival pairs at an instant, not predicted extra completions.
+            if active[i] >= weights[i] and recent.count(j) > recent.count(i):
+                if Fraction(recent.count(j), 1 + 2 * weights[j]) < Fraction(
+                    recent.count(i), 1 + 2 * weights[i]
+                ):
+                    reversals[f"t{j:02}"] += 1
         if any(active[i] * weights[j] > active[j] * weights[i] for j in peers):
             changed[f"t{i:02}"] += 1
         active[i] += 1
         recent.append(i)
-    return dict(contested_loans=contested, wins_over_lower_ratio=dict(sorted(changed.items())))
+    return dict(
+        contested_loans=contested,
+        wins_over_lower_ratio=dict(sorted(changed.items())),
+        raw_count_inversions=dict(sorted(reversals.items())),
+    )
 
 
 def inspect_run(path, new=False, traced=True):
