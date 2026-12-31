@@ -4,6 +4,7 @@ from contextlib import ExitStack
 import json
 from pathlib import Path
 import socket
+import subprocess
 from threading import Event
 import time
 import unittest
@@ -64,6 +65,125 @@ class GatewayTests(unittest.TestCase):
             self.assertEqual(balance["held"], 2 * (4 + 32))
             self.assertEqual(balance["available"] + balance["held"] + balance["settled"], 1000)
 
+    def test_bootstrap_lost_frontier_write_recovers_and_rejects_schema_drift(self):
+        lab = Lab()
+        with lab.stack:
+            proxy = Faults(lab.stack, lab.endpoint)
+            proxy.arm("schema", count=2, before_commit=True)
+            env = dict(lab.env, DYNAMODB_ENDPOINT=proxy.url, FRONTIER_SHARDS="2")
+            subprocess.run([lab.binary, "init-local"], env=env, check=True, timeout=30)
+            self.assertEqual(len(proxy.events), 2)
+            bad = subprocess.run([lab.binary, "init-local"], env=dict(env, FRONTIER_SHARDS="16"),
+                                 capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("frontier shard count differs", bad.stderr)
+
+    def test_uncontended_inference_read_budget(self):
+        with Lab() as lab, ExitStack() as stack:
+            faults = Faults(stack, lab.endpoint)
+            replica, _ = lab.start_gateway(DYNAMODB_ENDPOINT=faults.url)
+            reads, phases = [], []
+            faults.before_get = reads.append
+            faults.before_attempt_write = lambda record: phases.append(record["phase"])
+            answer = lab.infer("read-budget", base=replica)
+            self.assertEqual(answer[0], 200)
+            self.assertEqual(phases, ["reserved", "dispatch_started", "terminal"])
+            self.assertLessEqual(len(reads), 3)
+            self.assertEqual(lab.infer("read-budget"), answer)
+            self.assertEqual(len(lab.sent()), 1)
+
+    def test_warm_lane_uses_one_read_and_respects_remote_limit_changes(self):
+        with Lab() as lab, ExitStack() as stack:
+            proxy = Faults(stack, lab.endpoint)
+            replica, _ = lab.start_gateway(DYNAMODB_ENDPOINT=proxy.url)
+            reads = []
+            proxy.before_get = reads.append
+            self.assertEqual(lab.infer("prime", base=replica)[0], 200)
+            self.assertEqual(len(reads), 2)
+            reads.clear()
+            self.assertEqual(lab.infer("warm", base=replica)[0], 200)
+            self.assertEqual(len(reads), 1)
+            self.assertIn("#REQ#", reads[0])
+            # A stale positive hint cannot authorize a send. Another replica
+            # closes the lane and its new revision must win at commit time.
+            limits = dict(generation=1, budget_units=1000, slots=0)
+            self.assertEqual(lab.admin("a/lanes/0", limits, "PUT")[0], 200)
+            self.assertEqual(lab.infer("blocked", base=replica)[0], 429)
+            self.assertEqual(len(lab.sent()), 2)
+            self.assertEqual(lab.admin("a/lanes/0")[1]["active_slots"], 0)
+
+    def test_stale_lane_cannot_reject_after_another_replica_released_capacity(self):
+        with Lab() as lab, ExitStack() as stack:
+            proxy = Faults(stack, lab.endpoint)
+            replica, _ = lab.start_gateway(DYNAMODB_ENDPOINT=proxy.url)
+            limits = dict(generation=1, budget_units=1000, slots=1)
+            self.assertEqual(lab.admin("a/lanes/0", limits, "PUT")[0], 200)
+            code, pending = lab.infer("ongoing", "unresolved one", base=replica)
+            self.assertEqual(code, 202)
+            attempt = lab.status(pending)[1]["attempts"][0]["attempt_id"]
+            evidence = dict(correlation=attempt, ended=True, outcome={"type": "proven_zero"})
+            self.assertEqual(lab.admin(f"a/attempts/{attempt}/evidence", evidence, "POST")[0], 204)
+            reads = []
+            proxy.before_get = reads.append
+            self.assertEqual(lab.infer("released", base=replica)[0], 200)
+            self.assertTrue(any("#LANE#" in key for key in reads))
+            self.assertEqual(len(lab.sent()), 2)
+
+    def test_cancel_wins_after_funding_before_dispatch_write(self):
+        with Lab() as lab, ExitStack() as stack, ThreadPoolExecutor(1) as pool:
+            faults = Faults(stack, lab.endpoint)
+            replica, _ = lab.start_gateway(DYNAMODB_ENDPOINT=faults.url)
+            reached, resume = Event(), Event()
+
+            def pause(record):
+                if record["phase"] == "dispatch_started":
+                    reached.set()
+                    resume.wait(5)
+
+            faults.before_attempt_write = pause
+            future = pool.submit(lab.infer, "cancel-at-dispatch", base=replica)
+            try:
+                self.assertTrue(reached.wait(5))
+                code, pending = lab.infer("cancel-at-dispatch")
+                self.assertEqual(code, 202)
+                attempt = lab.status(pending)[1]["attempts"][0]["attempt_id"]
+                self.assertEqual(lab.admin(f"a/attempts/{attempt}/cancel", {}, "POST")[0], 204)
+            finally:
+                resume.set()
+            self.assertEqual(future.result(timeout=10)[0], 502)
+            self.assertFalse(lab.sent())
+            self.assertEqual(lab.admin("a/lanes/0")[1]["active_slots"], 0)
+
+    def test_replica_settles_during_optimistic_write(self):
+        with Lab() as lab, ExitStack() as stack, ThreadPoolExecutor(1) as pool:
+            faults = Faults(stack, lab.endpoint)
+            replica, _ = lab.start_gateway(DYNAMODB_ENDPOINT=faults.url)
+            reached, resume = Event(), Event()
+            ids = []
+
+            def pause(record):
+                if record["phase"] == "terminal" and not ids:
+                    ids.append(record["id"])
+                    reached.set()
+                    resume.wait(5)
+
+            faults.before_attempt_write = pause
+            future = pool.submit(lab.infer, "settle-race", base=replica)
+            try:
+                self.assertTrue(reached.wait(5))
+                attempt, = ids
+                evidence = json.loads((lab.journal / f"{attempt}.json").read_text())
+                self.assertEqual(lab.admin(f"a/attempts/{attempt}/evidence", evidence, "POST")[0], 204)
+            finally:
+                resume.set()
+            code, response = future.result(timeout=10)
+            self.assertEqual(code, 200)
+            self.assertEqual(lab.infer("settle-race"), (200, response))
+            self.assertEqual(lab.sent(), {attempt})
+            lane = lab.admin("a/lanes/0")[1]
+            self.assertEqual(lane["active_slots"], 0)
+            self.assertEqual(next(iter(lane["periods"].values()))["settled"], 26)
+
     def test_lost_reserve_response_reloads_the_same_attempt(self):
         with Lab() as lab, ExitStack() as stack:
             faults = Faults(stack, lab.endpoint)
@@ -79,6 +199,50 @@ class GatewayTests(unittest.TestCase):
             self.assertEqual(len(lab.status(second)[1]["attempts"]), 1)
             self.assertEqual(len(lab.sent()), 1)
             self.assertEqual(code, 200, second)
+
+    def test_duplicate_winning_last_slot_replays_instead_of_rejecting(self):
+        with Lab() as lab, ExitStack() as stack, ThreadPoolExecutor(1) as pool:
+            proxy = Faults(stack, lab.endpoint)
+            gateway, _ = lab.start_gateway(DYNAMODB_ENDPOINT=proxy.url)
+            reached, resume = Event(), Event()
+
+            def pause_lane(key):
+                if "#LANE#" in key:
+                    reached.set()
+                    resume.wait(5)
+
+            self.assertEqual(lab.infer("first-slot", "unresolved one")[0], 202)
+            proxy.before_get = pause_lane
+            duplicate = pool.submit(lab.infer, "last-slot", "unresolved two", base=gateway)
+            try:
+                self.assertTrue(reached.wait(5))
+                code, winner = lab.infer("last-slot", "unresolved two")
+                self.assertEqual(code, 202)
+                self.assertEqual(lab.admin("a/lanes/0")[1]["active_slots"], 2)
+            finally:
+                resume.set()
+            self.assertEqual(duplicate.result(timeout=10), (code, winner))
+            self.assertEqual(len(lab.sent()), 2)
+            self.assertEqual(len(lab.status(winner)[1]["attempts"]), 1)
+
+    def test_dispatch_not_committed_releases_reservation(self):
+        with Lab() as lab, ExitStack() as stack:
+            faults = Faults(stack, lab.endpoint)
+            gateway, _ = lab.start_gateway(DYNAMODB_ENDPOINT=faults.url)
+            faults.arm("dispatch_started", before_commit=True)
+            code, first = lab.infer("dispatch-before-commit", base=gateway)
+            self.assertTrue(faults.events)
+            self.assertEqual(code, 502, first)
+            self.assertEqual(lab.infer("dispatch-before-commit"), (code, first))
+            attempt, = lab.status(first)[1]["attempts"]
+            self.assertEqual(attempt["phase"], "cancelled")
+            self.assertFalse(attempt["slot_held"])
+            self.assertFalse(lab.sent())
+            lane = lab.admin("a/lanes/0")[1]
+            self.assertEqual(lane["active_slots"], 0)
+            balance = lane["periods"][str(lane["current"])]
+            self.assertEqual((balance["held"], balance["settled"]), (0, 0))
+            self.assertEqual(balance["available"], lane["limits"]["budget"])
 
     def test_uncertain_dispatch_is_never_reissued(self):
         with Lab() as lab, ExitStack() as stack:

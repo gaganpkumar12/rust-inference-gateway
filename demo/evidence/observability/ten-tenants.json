@@ -1,0 +1,175 @@
+{
+  "rounds": [
+    {
+      "healthy": 1,
+      "held_units": 0,
+      "tenants": 10,
+      "client_no_response": 32,
+      "client_ok": 55,
+      "client_offered": 700,
+      "client_rejected": 613,
+      "checked_timestamp_seconds": 1798537808,
+      "gap_units": 0,
+      "ledger_units": 2784,
+      "provider_units": 2784,
+      "invalid_lanes": 0,
+      "receipts": 87,
+      "rounds": 1,
+      "seed": 317,
+      "responses": {
+        "429": 613,
+        "200": 55,
+        "0": 32
+      }
+    },
+    {
+      "healthy": 1,
+      "held_units": 0,
+      "tenants": 10,
+      "client_no_response": 16,
+      "client_ok": 107,
+      "client_offered": 700,
+      "client_rejected": 577,
+      "checked_timestamp_seconds": 1798537828,
+      "gap_units": 0,
+      "ledger_units": 6720,
+      "provider_units": 6720,
+      "invalid_lanes": 0,
+      "receipts": 210,
+      "rounds": 2,
+      "seed": 829,
+      "responses": {
+        "429": 577,
+        "0": 16,
+        "200": 107
+      }
+    },
+    {
+      "healthy": 1,
+      "held_units": 0,
+      "tenants": 10,
+      "client_no_response": 2,
+      "client_ok": 184,
+      "client_offered": 700,
+      "client_rejected": 514,
+      "checked_timestamp_seconds": 1798537847,
+      "gap_units": 0,
+      "ledger_units": 12672,
+      "provider_units": 12672,
+      "invalid_lanes": 0,
+      "receipts": 396,
+      "rounds": 3,
+      "seed": 317,
+      "responses": {
+        "429": 514,
+        "200": 184,
+        "0": 2
+      }
+    },
+    {
+      "healthy": 1,
+      "held_units": 0,
+      "tenants": 10,
+      "client_no_response": 6,
+      "client_ok": 121,
+      "client_offered": 700,
+      "client_rejected": 573,
+      "checked_timestamp_seconds": 1798537869,
+      "gap_units": 0,
+      "ledger_units": 16736,
+      "provider_units": 16736,
+      "invalid_lanes": 0,
+      "receipts": 523,
+      "rounds": 4,
+      "seed": 829,
+      "responses": {
+        "429": 573,
+        "200": 121,
+        "0": 6
+      }
+    },
+    {
+      "healthy": 1,
+      "held_units": 0,
+      "tenants": 10,
+      "client_no_response": 0,
+      "client_ok": 185,
+      "client_offered": 700,
+      "client_rejected": 515,
+      "checked_timestamp_seconds": 1798537888,
+      "gap_units": 0,
+      "ledger_units": 22656,
+      "provider_units": 22656,
+      "invalid_lanes": 0,
+      "receipts": 708,
+      "rounds": 5,
+      "seed": 317,
+      "responses": {
+        "429": 515,
+        "200": 185
+      }
+    }
+  ],
+  "prometheus": {
+    "borrowed_starts_total": {
+      "basic": 141.0,
+      "enterprise": 89.0,
+      "pro": 69.0
+    },
+    "starvation_events_total": {
+      "basic": 26.0,
+      "enterprise": 18.0,
+      "pro": 11.0
+    },
+    "provider_duration_seconds_count": {
+      "basic": 300.0,
+      "enterprise": 253.0,
+      "pro": 155.0
+    },
+    "responses_total{outcome=\"ok\"}": {
+      "basic": 276.0,
+      "enterprise": 232.0,
+      "pro": 144.0
+    },
+    "billing_receipts": {
+      "all": 708.0
+    },
+    "billing_gap_units": {
+      "all": 0.0
+    },
+    "billing_provider_units": {
+      "all": 22656.0
+    },
+    "billing_ledger_units": {
+      "all": 22656.0
+    },
+    "billing_rounds": {
+      "all": 5.0
+    },
+    "queue_depth_max": {
+      "basic": 12.0,
+      "enterprise": 11.0,
+      "pro": 7.0
+    },
+    "borrowed_workers_max": {
+      "basic": 5.0,
+      "enterprise": 3.0,
+      "pro": 3.0
+    },
+    "active_workers_max": {
+      "basic": 10.0,
+      "enterprise": 7.0,
+      "pro": 6.0
+    },
+    "starved_tenants_max": {
+      "basic": 2.0,
+      "enterprise": 2.0,
+      "pro": 1.0
+    },
+    "billing_held_units_max": {
+      "all": 560.0
+    }
+  },
+  "query_unix_seconds": 1798537892,
+  "peak_window_seconds": 100
+}

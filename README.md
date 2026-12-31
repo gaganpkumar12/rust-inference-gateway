@@ -2,6 +2,24 @@
 
 A student project that enforces tenant budget and physical-call concurrency across gateway replicas. Its normal local path uses Axum, a separate network provider, and the same DynamoDB transactions used by the AWS deployment. The Nova Micro adapter and the CloudWatch invocation evidence reader are enabled by the separate `live-bedrock` build feature.
 
+## Live operations
+
+Run `make observe` on Docker Desktop for Mac and open [Grafana](http://127.0.0.1:13000/d/inference-live/inference-gateway-live-operations). Watch Basic, Pro and Enterprise traffic compete for workers. Each burst ends with an independent comparison of stub receipts and the DynamoDB ledger. Use `make observe-check` in another terminal after the first burst and `make observe-down` to stop the lab.
+
+[Operating guide and measurements](verification/observability.md) · [Live capture](demo/evidence/observability/live.png) · [Dashboard JSON](observability/dashboards/live.json)
+
+## Missing responses and starvation
+
+**Borrowing under bursts.** When competing tenants have reached their tier shares, the scheduler favors the one with fewer starts in the last two worker rotations. On the same 8 GB M1, Basic t02 improved from 202 to 224 timely responses out of 560 in the original four trials. One delayed trial brought updated throughput down to 21.59/s against 21.99/s for the controls. The two updated trials meeting the driver timing limit, including a repeat, delivered **228/560 at 22.15/s** with zero start gaps. Across all three updated runs the rate was 21.77/s with two gaps. See the [per-tenant comparison](demo/evidence/turns/comparison.html) and [full investigation](verification/turns.md) for timing and trade-offs.
+
+**Start-gap investigation.** Reusing confirmed lane revisions reduced an uncontended warm inference from three reads to one. Two ten-tenant trials on an 8 GB M1 Mac averaged 22.01 timely responses/s against 21.15/s for the fresh controls. The updated runs recorded one and zero start gaps, with all 280 light offers served. The [timeline](demo/evidence/gaps/comparison.html) and [benchmark report](verification/gaps.md) show the three original gaps, driver timing checks and individual tenant results.
+
+**Earlier startup failures and slow drains.** On an 8 GiB M1 Mac, a fresh ten-tenant replay raised desktop throughput from 13.25 to 20.80 timely responses/s. All ten tenants improved. The original one-second start-gap count fell from 28 to one. No tenant had a continuously queued second without a worker. A final staged desktop run served all 140 light offers, recorded three gaps and passed a replay of all 1,497 worker starts. Both CPU-capped tests completed with zero missing responses after an optional staged startup check. The [follow-up report](verification/stalls.md) includes the cold-start regression, individual tenant results and injected database failures. Run `make observe TENANTS=10 ROUNDS=5 PREFLIGHT=1` for the staged lab.
+
+**Earlier investigation.** On an 8 GiB M1 Mac, the gateway cut uncontended DynamoDB reads from 12 to 6. Replaying the same 3,500 offers with the updated gateway and a lighter local JVM raised steady throughput from 18.63 to 21.48 timely responses/s. All ten tenants improved and start-gap episodes fell from six to one. Both desktop runs had zero missing responses. A separate slow-read test reproduced missed replies on the original gateway and verified recovery with the same client deadline.
+
+[Incident analysis, limitations and reproduction](verification/dispatch.md) · [Before and after evidence](demo/evidence/dispatch)
+
 ## Fair access under overload
 
 A test with two shared workers gave equally funded tenants 60 and 35 timely answers. Expired requests could still consume weighted turns. Workers now verify that a request is live before spending the turn, and a cancelled waiter releases capacity. The [investigation and reproduction guide](verification/scheduler.md) includes the controlled regression, six paired trials and the remaining capacity limit.
@@ -36,7 +54,7 @@ On the same 10× workload with two shared workers, the three-way comparison reco
 
 The [five-tenant](fixtures/weighted-5.json) and [ten-tenant](fixtures/weighted-10.json) profiles give Basic, Pro and Enterprise weights of 1, 2 and 3. Each tenant keeps a first worker available while additional capacity can move between queues.
 
-Under seeded bursts, the gateway completed **263 vs 193** timely answers with five tenants and **521 vs 380** with ten compared with strict tier caps. Both modes served every light Basic request. Shared queues completed more total work but missed 15 of 72 light requests. The [results and limitations](verification/tiers.md) include a per-tenant regression and the cost of protecting first slots.
+In the original seeded experiment, before the [borrowing change](verification/turns.md), the gateway completed **263 vs 193** timely answers with five tenants and **521 vs 380** with ten compared with strict tier caps. Both modes served every light Basic request. Shared queues completed more total work but missed 15 of 72 light requests. The [results and limitations](verification/tiers.md) include a per-tenant regression and the cost of protecting first slots.
 
 [Explore the burst timelines](demo/evidence/tiers/comparison.html) · Run `make test-tiers` with Docker or verify offline with `python3 demo/replay_tiers.py demo/evidence/tiers`.
 

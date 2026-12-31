@@ -134,6 +134,7 @@ async fn main() -> anyhow::Result<()> {
         None
     };
     let store = Store {
+        lane_hints: Default::default(),
         db,
         card,
         provider: provider.name().into(),
@@ -146,32 +147,18 @@ async fn main() -> anyhow::Result<()> {
                 local && env::var("DYNAMODB_ENDPOINT").is_ok(),
                 "init-local requires a DynamoDB Local endpoint"
             );
-            init_local(&store.db).await?;
-            store.register_schema().await?;
-            store.register_card().await?;
             let routing: Routing = json_file("ROUTING_FILE")?;
             routing.validate()?;
-            for (tenant, route) in routing.tenants {
-                for (lane, grant) in route.lanes.into_iter().enumerate() {
-                    let pk =
-                        rust_inference_gateway::budget::dynamo::lane_key(&tenant, lane.try_into()?);
-                    if store
-                        .db
-                        .get::<rust_inference_gateway::accounting::Account>(&pk)
-                        .await?
-                        .is_none()
-                    {
-                        store
-                            .policy(PolicyCommand {
-                                tenant: &tenant,
-                                lane: lane.try_into()?,
-                                generation: 1,
-                                limits: grant.limits(),
-                                advance: false,
-                                actor: "local-bootstrap",
-                            })
-                            .await?;
+            // The local bootstrap is re-entrant. Existing lanes are skipped,
+            // schema and card are compared, and no provider is invoked.
+            for step in 0..3 {
+                match bootstrap_local(&store, &routing).await {
+                    Ok(()) => break,
+                    Err(error) if step < 2 && bootstrap_transient(&error) => {
+                        tracing::warn!(step, "local bootstrap uncertain, checking durable state");
+                        tokio::time::sleep(Duration::from_millis(100 << step)).await;
                     }
+                    Err(error) => return Err(error.context("initializing local ledger")),
                 }
             }
         }
@@ -234,7 +221,19 @@ async fn main() -> anyhow::Result<()> {
                 local,
             )?;
             let accepting = Arc::new(AtomicBool::new(!flag("ADMISSIONS_DISABLED")));
+            let metrics = match env::var("METRICS_LISTEN") {
+                Ok(addr) => Some(
+                    rust_inference_gateway::metrics::Metrics::serve(
+                        addr.parse()?,
+                        scheduler.clone(),
+                    )
+                    .await?,
+                ),
+                Err(env::VarError::NotPresent) => None,
+                Err(e) => return Err(e.into()),
+            };
             let app = App {
+                metrics,
                 auth,
                 store,
                 provider,
@@ -429,6 +428,59 @@ async fn shutdown_signal() {
     }
     #[cfg(not(unix))]
     let _ = tokio::signal::ctrl_c().await;
+}
+
+fn bootstrap_transient(error: &anyhow::Error) -> bool {
+    use aws_sdk_dynamodb::{
+        error::SdkError,
+        operation::{create_table::CreateTableError, get_item::GetItemError},
+    };
+    use rust_inference_gateway::budget::{dynamo::WriteError, store::StoreError};
+    error.chain().any(|source| {
+        matches!(
+            source.downcast_ref::<WriteError>(),
+            Some(WriteError::Unknown)
+        ) || matches!(
+            source.downcast_ref::<StoreError>(),
+            Some(StoreError::Uncertain)
+        ) || matches!(
+            source.downcast_ref::<SdkError<CreateTableError>>(),
+            Some(SdkError::TimeoutError(_))
+        ) || matches!(
+            source.downcast_ref::<SdkError<GetItemError>>(),
+            Some(SdkError::TimeoutError(_))
+        )
+    })
+}
+
+async fn bootstrap_local(store: &Store, routing: &Routing) -> anyhow::Result<()> {
+    init_local(&store.db).await?;
+    store.register_schema().await?;
+    store.register_card().await?;
+    for (tenant, route) in &routing.tenants {
+        for (lane, grant) in route.lanes.iter().enumerate() {
+            let pk = rust_inference_gateway::budget::dynamo::lane_key(tenant, lane.try_into()?);
+            if store
+                .db
+                .get::<rust_inference_gateway::accounting::Account>(&pk)
+                .await?
+                .is_none()
+            {
+                store
+                    .policy(PolicyCommand {
+                        tenant,
+                        lane: lane.try_into()?,
+                        generation: 1,
+                        limits: grant.limits(),
+                        advance: false,
+                        actor: "local-bootstrap",
+                    })
+                    .await?;
+            }
+        }
+    }
+
+    Ok(())
 }
 
 async fn init_local(db: &Dynamo) -> anyhow::Result<()> {

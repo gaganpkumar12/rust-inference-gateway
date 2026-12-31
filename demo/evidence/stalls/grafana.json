@@ -1,0 +1,35 @@
+{
+  "panels": 19,
+  "sample_time": 1798546682.679669,
+  "tenants": 10,
+  "rounds": 1,
+  "provider_units": 9952,
+  "ledger_units": 9952,
+  "gap_units": 0,
+  "receipts": 311,
+  "successful_responses": {
+    "basic": 163.0,
+    "enterprise": 140.0,
+    "pro": 65.0
+  },
+  "provider_calls": {
+    "basic": 163.0,
+    "enterprise": 141.0,
+    "pro": 65.0
+  },
+  "borrowed_starts": {
+    "basic": 97.0,
+    "enterprise": 60.0,
+    "pro": 27.0
+  },
+  "starvation_events": {
+    "basic": 0.0,
+    "enterprise": 0.0,
+    "pro": 0.0
+  },
+  "unserved_queue_events": {
+    "basic": 0.0,
+    "enterprise": 0.0,
+    "pro": 0.0
+  }
+}

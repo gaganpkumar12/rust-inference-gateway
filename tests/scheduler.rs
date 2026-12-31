@@ -584,3 +584,43 @@ async fn full_borrower_preserves_every_first_slot_then_yields_to_returning_enter
         }
     }
 }
+
+#[tokio::test]
+async fn a_fresh_burst_gets_a_loan_before_a_repeat_borrower() {
+    // Three first slots, one extra. The third tenant (weight two) is idle.
+    // A just used the loan and queued first. B has only used its first slot.
+    let mut premium = tenant("premium");
+    premium.weight = 2;
+    let s =
+        Scheduler::weighted_elastic(vec![tenant("a"), tenant("b"), premium], 4, 30, true).unwrap();
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let block = Arc::new(Semaphore::new(0));
+    let work = |label: &'static str| {
+        let tx = tx.clone();
+        let gate = block.clone();
+        async move {
+            tx.send(label).unwrap();
+            gate.acquire().await.unwrap().forget();
+        }
+    };
+    let mut jobs = Vec::new();
+    for (name, label) in [("a", "first-a"), ("a", "loan-a"), ("b", "first-b")] {
+        jobs.push(enqueue(s.run(name, LONG, work(label))).await);
+        assert_eq!(
+            tokio::time::timeout(LONG, rx.recv()).await.unwrap(),
+            Some(label)
+        );
+    }
+    jobs.push(enqueue(s.run("a", LONG, work("repeat-a"))).await);
+    jobs.push(enqueue(s.run("b", LONG, work("loan-b"))).await);
+    block.add_permits(1);
+    assert_eq!(
+        tokio::time::timeout(LONG, rx.recv()).await.unwrap(),
+        Some("loan-b")
+    );
+    block.add_permits(jobs.len());
+    for job in jobs {
+        job.await.unwrap();
+    }
+    tokio::time::timeout(LONG, s.drain()).await.unwrap();
+}

@@ -137,6 +137,9 @@ class Faults:
         self.drop_count = 0
         self.before_commit = False
         self.before_get = None
+        self.slow_creates = 0
+        self.create_attempts = 0
+        self.before_attempt_write = None
         faults = self
 
         class DynamoProxy(QuietHandler):
@@ -151,7 +154,14 @@ class Faults:
                     for operation in payload["TransactItems"]:
                         value = operation.get("Put", {}).get("Item", {}).get("value", {}).get("S")
                         if value:
-                            phase = json.loads(value).get("phase") or phase
+                            record = json.loads(value)
+                            if not isinstance(record, dict):
+                                if operation["Put"]["Item"]["pk"]["S"] == "SCHEMA#frontier-shards":
+                                    phase = "schema"
+                                continue
+                            phase = record.get("phase") or phase
+                            if record.get("phase") and faults.before_attempt_write:
+                                faults.before_attempt_write(record)
                 with faults.lock:
                     bypass = faults.before_commit and faults.drop_count > 0 and phase == faults.phase
                     if bypass:
@@ -169,6 +179,15 @@ class Faults:
                     dial.request("POST", self.path, body, dict(self.headers))
                     result = dial.getresponse()
                     response = result.read()
+                    if target.endswith(".CreateTable"):
+                        with faults.lock:
+                            faults.create_attempts += 1
+                            delay = faults.create_attempts <= faults.slow_creates
+                        if delay:
+                            # The service already received the operation. Lose only
+                            # the reply, including on a retry of the same table.
+                            time.sleep(2.25)
+                            return
                     with faults.lock:
                         token = payload.get("ClientRequestToken")
                         drop = phase == faults.phase and faults.drop_count > 0 and result.status == 200

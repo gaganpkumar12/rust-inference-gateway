@@ -40,6 +40,7 @@ tower-http = { version = "0.6", features = ["timeout", "trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 uuid = { version = "1", features = ["v4", "serde"] }
+prometheus = { version = "0.14", default-features = false }
 
 [profile.dev]
 debug = 0

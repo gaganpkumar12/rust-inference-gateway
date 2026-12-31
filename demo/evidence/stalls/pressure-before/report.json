@@ -1,0 +1,152 @@
+{
+  "bursts": [
+    {
+      "checked_timestamp_seconds": 1798544793,
+      "client_no_response": 1,
+      "client_offered": 700,
+      "client_ok": 170,
+      "client_rejected": 529,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 5472,
+      "loans": {
+        "basic": 44,
+        "enterprise": 21,
+        "pro": 8
+      },
+      "provider_units": 5472,
+      "receipts": 171,
+      "responses": {
+        "0": 1,
+        "200": 170,
+        "429": 529
+      },
+      "rounds": 1,
+      "seed": 317,
+      "starvation": {
+        "basic": 6,
+        "enterprise": 2,
+        "pro": 0
+      },
+      "tenants": 10
+    },
+    {
+      "checked_timestamp_seconds": 1798544813,
+      "client_no_response": 0,
+      "client_offered": 700,
+      "client_ok": 231,
+      "client_rejected": 469,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 12864,
+      "loans": {
+        "basic": 72,
+        "enterprise": 59,
+        "pro": 54
+      },
+      "provider_units": 12864,
+      "receipts": 402,
+      "responses": {
+        "200": 231,
+        "429": 469
+      },
+      "rounds": 2,
+      "seed": 829,
+      "starvation": {
+        "basic": 7,
+        "enterprise": 2,
+        "pro": 0
+      },
+      "tenants": 10
+    }
+  ],
+  "cpus": 0.65,
+  "driver_sha256": "072826a803cc0c9df243a100cd1444185b0a3a7aae95499832f5ef7ef15a1d4c",
+  "from_boot": false,
+  "sha256": "18af7286fdf6d3541f395f00b5ff4d26e354230ee1532a1e49a2567aa2cf6a17",
+  "summary": {
+    "borrowed": 185,
+    "charged_missing": 1,
+    "light_offered": 56,
+    "light_timely": 49,
+    "missing": {
+      "headers_deadline": 1
+    },
+    "outcomes": {
+      "0": 1,
+      "200": 401,
+      "429": 998
+    },
+    "p95_ms": {
+      "admission_ms": 587.8,
+      "driver_lag": 2,
+      "elapsed_ms": 1918.4,
+      "outside_queue_and_provider": 1473.4,
+      "provider_ms": 609.4,
+      "queue_ms": 142.3,
+      "timely": 1922
+    },
+    "starvation": 9,
+    "steady_rps": 14.25,
+    "tenants": {
+      "t00": {
+        "offered": 224,
+        "steady": 31,
+        "timely": 37
+      },
+      "t01": {
+        "offered": 28,
+        "steady": 22,
+        "timely": 25
+      },
+      "t02": {
+        "offered": 112,
+        "steady": 17,
+        "timely": 20
+      },
+      "t03": {
+        "offered": 112,
+        "steady": 30,
+        "timely": 36
+      },
+      "t04": {
+        "offered": 224,
+        "steady": 77,
+        "timely": 88
+      },
+      "t05": {
+        "offered": 112,
+        "steady": 17,
+        "timely": 21
+      },
+      "t06": {
+        "offered": 28,
+        "steady": 21,
+        "timely": 24
+      },
+      "t07": {
+        "offered": 112,
+        "steady": 19,
+        "timely": 24
+      },
+      "t08": {
+        "offered": 224,
+        "steady": 58,
+        "timely": 67
+      },
+      "t09": {
+        "charged_missing": 1,
+        "missing": 1,
+        "offered": 224,
+        "steady": 50,
+        "timely": 59
+      }
+    },
+    "timely": 401
+  },
+  "tuned": true
+}

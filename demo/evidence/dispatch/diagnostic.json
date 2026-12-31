@@ -1,0 +1,666 @@
+{
+  "c1": [
+    {
+      "checked_timestamp_seconds": 1798541636,
+      "client_no_response": 4,
+      "client_offered": 700,
+      "client_ok": 236,
+      "client_rejected": 460,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 7680,
+      "light_ok": 24,
+      "missing": [
+        {
+          "admission_ms": 1512.65,
+          "driver_ms": 2502,
+          "elapsed_ms": 2768.17,
+          "http_status": 200,
+          "lag_ms": 3,
+          "ordinal": 1,
+          "provider_ms": 486.92,
+          "queue_ms": 0.14,
+          "settled": true,
+          "tenant": "t09"
+        },
+        {
+          "admission_ms": 762.57,
+          "driver_ms": 2501,
+          "elapsed_ms": 2622.26,
+          "http_status": 200,
+          "lag_ms": 2,
+          "ordinal": 0,
+          "provider_ms": 617.81,
+          "queue_ms": 0.15,
+          "settled": true,
+          "tenant": "t04"
+        },
+        {
+          "admission_ms": 697.87,
+          "driver_ms": 2501,
+          "elapsed_ms": 2688.73,
+          "http_status": 200,
+          "lag_ms": 0,
+          "ordinal": 0,
+          "provider_ms": 641.51,
+          "queue_ms": 0.17,
+          "settled": true,
+          "tenant": "t06"
+        },
+        {
+          "admission_ms": 1700.93,
+          "driver_ms": 2500,
+          "elapsed_ms": 2655.97,
+          "http_status": 200,
+          "lag_ms": 14,
+          "ordinal": 1,
+          "provider_ms": 355.03,
+          "queue_ms": 0.2,
+          "settled": true,
+          "tenant": "t00"
+        }
+      ],
+      "p95_outside_provider_and_queue_ms": 1552.5,
+      "provider_units": 7680,
+      "receipts": 240,
+      "responses": {
+        "0": 4,
+        "200": 236,
+        "429": 460
+      },
+      "rounds": 1,
+      "seed": 317,
+      "starvation": {
+        "basic": 1,
+        "enterprise": 2,
+        "pro": 0
+      },
+      "tenants": 10
+    },
+    {
+      "checked_timestamp_seconds": 1798541656,
+      "client_no_response": 0,
+      "client_offered": 700,
+      "client_ok": 224,
+      "client_rejected": 476,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 14848,
+      "light_ok": 27,
+      "missing": [],
+      "p95_outside_provider_and_queue_ms": 590.0,
+      "provider_units": 14848,
+      "receipts": 464,
+      "responses": {
+        "200": 224,
+        "429": 476
+      },
+      "rounds": 2,
+      "seed": 829,
+      "starvation": {
+        "basic": 1,
+        "enterprise": 2,
+        "pro": 0
+      },
+      "tenants": 10
+    }
+  ],
+  "limited": [
+    {
+      "checked_timestamp_seconds": 1798541584,
+      "client_no_response": 20,
+      "client_offered": 700,
+      "client_ok": 66,
+      "client_rejected": 614,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 2528,
+      "light_ok": 9,
+      "missing": [
+        {
+          "admission_ms": 4001.63,
+          "driver_ms": 2501,
+          "elapsed_ms": 4146.25,
+          "http_status": 202,
+          "lag_ms": 2,
+          "ordinal": 0,
+          "queue_ms": 0.23,
+          "tenant": "t09"
+        },
+        {
+          "admission_ms": 4001.05,
+          "driver_ms": 2502,
+          "elapsed_ms": 4263.5,
+          "http_status": 202,
+          "lag_ms": 2,
+          "ordinal": 1,
+          "queue_ms": 0.58,
+          "tenant": "t09"
+        },
+        {
+          "admission_ms": 4002.45,
+          "driver_ms": 2502,
+          "elapsed_ms": 4149.91,
+          "http_status": 202,
+          "lag_ms": 2,
+          "ordinal": 2,
+          "queue_ms": 0.21,
+          "tenant": "t09"
+        },
+        {
+          "admission_ms": 4007.81,
+          "driver_ms": 2502,
+          "elapsed_ms": 4138.88,
+          "http_status": 202,
+          "lag_ms": 1,
+          "ordinal": 3,
+          "queue_ms": 0.2,
+          "tenant": "t09"
+        },
+        {
+          "admission_ms": 494.16,
+          "driver_ms": 2503,
+          "elapsed_ms": 3234.41,
+          "http_status": 200,
+          "lag_ms": 2,
+          "ordinal": 82,
+          "provider_ms": 605.87,
+          "queue_ms": 149.67,
+          "settled": true,
+          "tenant": "t09"
+        },
+        {
+          "admission_ms": 418.37,
+          "driver_ms": 2502,
+          "elapsed_ms": 3318.35,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 113,
+          "provider_ms": 316.66,
+          "queue_ms": 18.35,
+          "settled": true,
+          "tenant": "t09"
+        },
+        {
+          "admission_ms": 3108.04,
+          "driver_ms": 2502,
+          "elapsed_ms": 5797.48,
+          "http_status": 200,
+          "lag_ms": 2,
+          "ordinal": 0,
+          "provider_ms": 622.46,
+          "queue_ms": 0.21,
+          "settled": true,
+          "tenant": "t04"
+        },
+        {
+          "admission_ms": 384.01,
+          "driver_ms": 2502,
+          "elapsed_ms": 3449.65,
+          "http_status": 200,
+          "lag_ms": 2,
+          "ordinal": 25,
+          "provider_ms": 389.66,
+          "queue_ms": 135.75,
+          "settled": true,
+          "tenant": "t04"
+        },
+        {
+          "admission_ms": 413.49,
+          "driver_ms": 2502,
+          "elapsed_ms": 2520.69,
+          "http_status": 200,
+          "lag_ms": 2,
+          "ordinal": 38,
+          "provider_ms": 499.9,
+          "queue_ms": 124.3,
+          "settled": true,
+          "tenant": "t04"
+        },
+        {
+          "admission_ms": 2190.52,
+          "driver_ms": 2501,
+          "elapsed_ms": 4988.98,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 0,
+          "provider_ms": 387.63,
+          "queue_ms": 0.25,
+          "settled": true,
+          "tenant": "t02"
+        },
+        {
+          "admission_ms": 3014.25,
+          "driver_ms": 2502,
+          "elapsed_ms": 5489.43,
+          "http_status": 200,
+          "lag_ms": 2,
+          "ordinal": 0,
+          "provider_ms": 484.72,
+          "queue_ms": 0.23,
+          "settled": true,
+          "tenant": "t03"
+        },
+        {
+          "admission_ms": 2685.36,
+          "driver_ms": 2501,
+          "elapsed_ms": 5671.55,
+          "http_status": 200,
+          "lag_ms": 0,
+          "ordinal": 0,
+          "provider_ms": 476.04,
+          "queue_ms": 0.34,
+          "settled": true,
+          "tenant": "t05"
+        },
+        {
+          "admission_ms": 3106.11,
+          "driver_ms": 2502,
+          "elapsed_ms": 5222.59,
+          "http_status": 200,
+          "lag_ms": 2,
+          "ordinal": 0,
+          "provider_ms": 313.92,
+          "queue_ms": 0.22,
+          "settled": true,
+          "tenant": "t01"
+        },
+        {
+          "admission_ms": 4005.62,
+          "driver_ms": 2501,
+          "elapsed_ms": 4237.89,
+          "http_status": 202,
+          "lag_ms": 1,
+          "ordinal": 0,
+          "queue_ms": 0.19,
+          "tenant": "t08"
+        },
+        {
+          "admission_ms": 1798.37,
+          "driver_ms": 2502,
+          "elapsed_ms": 5476.41,
+          "http_status": 200,
+          "lag_ms": 2,
+          "ordinal": 1,
+          "provider_ms": 412.76,
+          "queue_ms": 0.99,
+          "settled": true,
+          "tenant": "t08"
+        },
+        {
+          "admission_ms": 3535.26,
+          "driver_ms": 2501,
+          "elapsed_ms": 5883.1,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 0,
+          "provider_ms": 626.51,
+          "queue_ms": 0.21,
+          "settled": true,
+          "tenant": "t06"
+        },
+        {
+          "admission_ms": 4001.12,
+          "driver_ms": 2501,
+          "elapsed_ms": 4238.03,
+          "http_status": 202,
+          "lag_ms": 1,
+          "ordinal": 0,
+          "queue_ms": 0.14,
+          "tenant": "t00"
+        },
+        {
+          "admission_ms": 4009.59,
+          "driver_ms": 2501,
+          "elapsed_ms": 4246.5,
+          "http_status": 202,
+          "lag_ms": 1,
+          "ordinal": 1,
+          "queue_ms": 0.12,
+          "tenant": "t00"
+        },
+        {
+          "admission_ms": 2095.78,
+          "driver_ms": 2502,
+          "elapsed_ms": 5858.51,
+          "http_status": 200,
+          "lag_ms": 2,
+          "ordinal": 2,
+          "provider_ms": 483.92,
+          "queue_ms": 0.45,
+          "settled": true,
+          "tenant": "t00"
+        },
+        {
+          "admission_ms": 2394.48,
+          "driver_ms": 2501,
+          "elapsed_ms": 5592.87,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 0,
+          "provider_ms": 608.01,
+          "queue_ms": 0.21,
+          "settled": true,
+          "tenant": "t07"
+        }
+      ],
+      "p95_outside_provider_and_queue_ms": 5174.8,
+      "provider_units": 2528,
+      "receipts": 79,
+      "responses": {
+        "0": 20,
+        "200": 66,
+        "429": 614
+      },
+      "rounds": 1,
+      "seed": 317,
+      "starvation": {
+        "basic": 9,
+        "enterprise": 8,
+        "pro": 3
+      },
+      "tenants": 10
+    },
+    {
+      "checked_timestamp_seconds": 1798541604,
+      "client_no_response": 17,
+      "client_offered": 700,
+      "client_ok": 127,
+      "client_rejected": 556,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 7136,
+      "light_ok": 18,
+      "missing": [
+        {
+          "admission_ms": 1778.5,
+          "driver_ms": 2502,
+          "elapsed_ms": 3039.76,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 31,
+          "provider_ms": 626.27,
+          "queue_ms": 0.5,
+          "settled": true,
+          "tenant": "t02"
+        },
+        {
+          "admission_ms": 1306.31,
+          "driver_ms": 2501,
+          "elapsed_ms": 4761.97,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 23,
+          "provider_ms": 476.16,
+          "queue_ms": 133.38,
+          "settled": true,
+          "tenant": "t09"
+        },
+        {
+          "admission_ms": 593.82,
+          "driver_ms": 2502,
+          "elapsed_ms": 2532.22,
+          "http_status": 200,
+          "lag_ms": 0,
+          "ordinal": 29,
+          "provider_ms": 304.55,
+          "queue_ms": 130.91,
+          "settled": true,
+          "tenant": "t09"
+        },
+        {
+          "admission_ms": 1394.64,
+          "driver_ms": 2502,
+          "elapsed_ms": 3019.01,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 33,
+          "provider_ms": 303.39,
+          "queue_ms": 133.63,
+          "settled": true,
+          "tenant": "t09"
+        },
+        {
+          "admission_ms": 886.13,
+          "driver_ms": 2501,
+          "elapsed_ms": 3084.22,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 43,
+          "provider_ms": 480.47,
+          "queue_ms": 0.23,
+          "settled": true,
+          "tenant": "t05"
+        },
+        {
+          "admission_ms": 515.57,
+          "driver_ms": 2503,
+          "elapsed_ms": 3059.96,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 49,
+          "provider_ms": 482.47,
+          "queue_ms": 145.99,
+          "settled": true,
+          "tenant": "t00"
+        },
+        {
+          "admission_ms": 698.82,
+          "driver_ms": 2500,
+          "elapsed_ms": 2543.19,
+          "http_status": 200,
+          "lag_ms": 2,
+          "ordinal": 108,
+          "provider_ms": 473.77,
+          "queue_ms": 54.17,
+          "settled": true,
+          "tenant": "t08"
+        },
+        {
+          "admission_ms": 718.86,
+          "driver_ms": 2501,
+          "elapsed_ms": 3066.98,
+          "http_status": 200,
+          "lag_ms": 2,
+          "ordinal": 133,
+          "provider_ms": 412.92,
+          "queue_ms": 0.22,
+          "settled": true,
+          "tenant": "t08"
+        },
+        {
+          "admission_ms": 720.85,
+          "driver_ms": 2501,
+          "elapsed_ms": 3086.33,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 134,
+          "provider_ms": 396.83,
+          "queue_ms": 85.06,
+          "settled": true,
+          "tenant": "t08"
+        },
+        {
+          "admission_ms": 494.03,
+          "driver_ms": 2502,
+          "elapsed_ms": 2941.7,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 11,
+          "provider_ms": 341.6,
+          "queue_ms": 140.48,
+          "settled": true,
+          "tenant": "t01"
+        },
+        {
+          "admission_ms": 304.51,
+          "driver_ms": 2501,
+          "elapsed_ms": 3185.41,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 11,
+          "provider_ms": 628.63,
+          "queue_ms": 90.57,
+          "settled": true,
+          "tenant": "t06"
+        },
+        {
+          "admission_ms": 899.53,
+          "driver_ms": 2502,
+          "elapsed_ms": 3432.13,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 36,
+          "provider_ms": 476.27,
+          "queue_ms": 125.15,
+          "settled": true,
+          "tenant": "t07"
+        },
+        {
+          "admission_ms": 1400.56,
+          "driver_ms": 2503,
+          "elapsed_ms": 4005.11,
+          "http_status": 200,
+          "lag_ms": 0,
+          "ordinal": 120,
+          "provider_ms": 609.23,
+          "queue_ms": 103.56,
+          "settled": true,
+          "tenant": "t04"
+        },
+        {
+          "admission_ms": 316.74,
+          "driver_ms": 2502,
+          "elapsed_ms": 2595.54,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 127,
+          "provider_ms": 393.36,
+          "queue_ms": 83.48,
+          "settled": true,
+          "tenant": "t04"
+        },
+        {
+          "admission_ms": 294.48,
+          "driver_ms": 2501,
+          "elapsed_ms": 3749.6,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 130,
+          "provider_ms": 318.06,
+          "queue_ms": 137.76,
+          "settled": true,
+          "tenant": "t04"
+        },
+        {
+          "admission_ms": 2098.48,
+          "driver_ms": 2501,
+          "elapsed_ms": 3191.71,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 134,
+          "provider_ms": 476.66,
+          "queue_ms": 61.85,
+          "settled": true,
+          "tenant": "t04"
+        },
+        {
+          "admission_ms": 801.32,
+          "driver_ms": 2501,
+          "elapsed_ms": 3984.19,
+          "http_status": 200,
+          "lag_ms": 1,
+          "ordinal": 31,
+          "provider_ms": 481.77,
+          "queue_ms": 2.11,
+          "settled": true,
+          "tenant": "t03"
+        }
+      ],
+      "p95_outside_provider_and_queue_ms": 2604.4,
+      "provider_units": 7136,
+      "receipts": 223,
+      "responses": {
+        "0": 17,
+        "200": 127,
+        "429": 556
+      },
+      "rounds": 2,
+      "seed": 829,
+      "starvation": {
+        "basic": 15,
+        "enterprise": 9,
+        "pro": 7
+      },
+      "tenants": 10
+    }
+  ],
+  "original": [
+    {
+      "checked_timestamp_seconds": 1798541513,
+      "client_no_response": 0,
+      "client_offered": 700,
+      "client_ok": 297,
+      "client_rejected": 403,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 9504,
+      "light_ok": 28,
+      "missing": [],
+      "p95_outside_provider_and_queue_ms": 229.7,
+      "provider_units": 9504,
+      "receipts": 297,
+      "responses": {
+        "200": 297,
+        "429": 403
+      },
+      "rounds": 1,
+      "seed": 317,
+      "starvation": {
+        "basic": 1,
+        "enterprise": 0,
+        "pro": 0
+      },
+      "tenants": 10
+    },
+    {
+      "checked_timestamp_seconds": 1798541533,
+      "client_no_response": 0,
+      "client_offered": 700,
+      "client_ok": 294,
+      "client_rejected": 406,
+      "gap_units": 0,
+      "healthy": 1,
+      "held_units": 0,
+      "invalid_lanes": 0,
+      "ledger_units": 18912,
+      "light_ok": 28,
+      "missing": [],
+      "p95_outside_provider_and_queue_ms": 307.7,
+      "provider_units": 18912,
+      "receipts": 591,
+      "responses": {
+        "200": 294,
+        "429": 406
+      },
+      "rounds": 2,
+      "seed": 829,
+      "starvation": {
+        "basic": 1,
+        "enterprise": 0,
+        "pro": 0
+      },
+      "tenants": 10
+    }
+  ]
+}

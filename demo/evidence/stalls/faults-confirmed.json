@@ -1,0 +1,20 @@
+{
+  "bootstrap": {
+    "ready": true,
+    "attempts": 3,
+    "seconds": 6.143
+  },
+  "dispatch": {
+    "status": 502,
+    "client_seconds": 0.724,
+    "phase": "cancelled",
+    "sends": 0,
+    "drained": true,
+    "drain_seconds": 0.02,
+    "held": 0,
+    "active": 0,
+    "settled": 0,
+    "invalid_lanes": 0,
+    "interrupted_writes": 2
+  }
+}

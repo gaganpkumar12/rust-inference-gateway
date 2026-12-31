@@ -97,3 +97,35 @@ test-elastic: build
 TIERS_OUT ?= evidence/tiers-$(shell date +%Y%m%d-%H%M%S)
 test-tiers: build
 	bash demo/run_skew.sh "$(TIERS_OUT)" --tiers
+
+OBS_STACK = docker compose -f observability/compose.yaml
+TENANTS ?= 5
+ROUNDS ?= 45
+PREFLIGHT ?= 0
+OBS_ARGS = --tenants $(TENANTS) --rounds $(ROUNDS)$(if $(filter 1,$(PREFLIGHT)), --preflight)
+
+.PHONY: observe observe-mac observe-check observe-down
+observe-mac:
+	CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 $(CARGO) build --locked --bins
+	$(OBS_STACK) up -d prometheus grafana
+	@echo 'Dashboard at http://127.0.0.1:13000/d/inference-live/inference-gateway-live-operations'
+	$(PYTHON) -u demo/observe.py --native $(OBS_ARGS)
+
+observe:
+	CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 $(CARGO) build --locked --bins
+	$(OBS_STACK) up -d
+	$(OBS_STACK) exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+	curl -sS --retry 40 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:18000/ >/dev/null
+	@curl -fsS --retry 60 --retry-all-errors --retry-delay 1 --max-time 8 http://127.0.0.1:13000/api/dashboards/uid/inference-live >/dev/null
+	@echo 'Dashboard at http://127.0.0.1:13000/d/inference-live/inference-gateway-live-operations'
+	$(PYTHON) -u demo/observe.py $(OBS_ARGS)
+
+observe-check:
+	$(PYTHON) demo/check_observe.py
+	curl -fsS http://127.0.0.1:19100/metrics | $(OBS_STACK) exec -T prometheus promtool check metrics
+	curl -fsS http://127.0.0.1:19101/metrics | $(OBS_STACK) exec -T prometheus promtool check metrics
+
+observe-down:
+	@mkdir -p .local && touch .local/observe.stop
+	@$(PYTHON) -c 'import fcntl; f = open(".local/observe.lock","a"); fcntl.flock(f, fcntl.LOCK_EX)'
+	$(OBS_STACK) down --volumes
